@@ -1,0 +1,40 @@
+# Maven build output
+target/
+*.class
+
+# Env / secrets
+.env
+
+# Configuracion local: no se versiona, cada entorno tiene la suya.
+# Usa application.properties.example como plantilla.
+application.properties
+application-local.properties
+application-*.properties
+!application.properties.example
+
+# Logs
+*.log
+
+# OS
+Thumbs.db
+.DS_Store
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+nbproject/
+
+# Office: temporales de Word/Excel al abrir un documento
+~$*.docx
+~$*.xlsx
+~$*.pptx
+__pycache__/
+*.pyc
+.registro-admin*
+.log-viewer-auth
+image-backup/
+vehicle-image-backup*/

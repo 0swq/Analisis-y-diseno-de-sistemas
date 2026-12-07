@@ -38,3 +38,11 @@ __pycache__/
 .log-viewer-auth
 image-backup/
 vehicle-image-backup*/
+
+# Herramientas y documentos locales ajenos al repositorio
+/.local-backups/
+/diseno-logo/
+/monitor-consolas/
+/limpieza-*.txt
+/INFORME_ROLES.md
+/MODELO_ROLES.md
