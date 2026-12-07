@@ -1,3 +1,5 @@
+import { ListadoAdmin } from '../../../_helpers/listado-admin';
+import { AdminPaginacion } from '../../../_shared/componentes/admin-paginacion/admin-paginacion';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
@@ -23,11 +25,13 @@ const NOMBRES_ESTADO: Record<EstadoOrden, string> = {
 @Component({
   selector: 'app-pedidos-page',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule],
+  imports: [AdminPaginacion, CurrencyPipe, DatePipe, FormsModule],
   templateUrl: './pedidos.html',
   styleUrl: './pedidos.css',
 })
 export class PedidosAdminPage implements OnInit {
+  readonly listado = new ListadoAdmin<Orden>('ordenes',filas=>this.pedidos.set(filas));
+  protected filtrar(demora=0) { this.listado.filtrar({q:this.busqueda(),estado:this.filtroEstado()},demora); }
   private readonly ordenes = inject(OrdenService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
@@ -39,8 +43,8 @@ export class PedidosAdminPage implements OnInit {
   protected readonly pedidos = signal<Orden[]>([]);
   protected readonly busqueda = signal('');
   protected readonly filtroEstado = signal<EstadoOrden | ''>('');
-  protected readonly cargando = signal(false);
-  protected readonly error = signal('');
+  protected readonly cargando = this.listado.cargando;
+  protected readonly error = this.listado.error;
 
   protected readonly accion = signal<AccionPedido>('detalle');
   private readonly pedidoId = signal('');
@@ -50,36 +54,14 @@ export class PedidosAdminPage implements OnInit {
   protected readonly errorAccion = signal('');
   protected readonly procesando = signal(false);
 
-  protected readonly pendientes = computed(() => this.pedidos().filter(pedido => pedido.estado === 'PENDIENTE').length);
-  protected readonly visibles = computed(() => {
-    const estado = this.filtroEstado();
-    const termino = this.busqueda().trim().toLocaleLowerCase();
-    return this.pedidos().filter(pedido =>
-      (!estado || pedido.estado === estado)
-      && (!termino || [pedido.numeroOrden, pedido.direccionEntrega, pedido.telefonoContacto]
-        .join(' ').toLocaleLowerCase().includes(termino)),
-    );
-  });
+  protected readonly pendientes = computed(() => this.listado.resumen()['pendientes'] || 0);
+  protected readonly visibles = computed(() => this.pedidos());
 
   ngOnInit(): void {
     this.cargar();
   }
 
-  protected cargar(): void {
-    if (this.cargando() || this.procesando()) return;
-
-    this.cargando.set(true);
-    this.error.set('');
-    this.ordenes.listar().pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.cargando.set(false)),
-    ).subscribe({
-      next: pedidos => this.pedidos.set([...pedidos].sort((a, b) =>
-        (b.fechaCreacion ?? '').localeCompare(a.fechaCreacion ?? ''),
-      )),
-      error: error => this.error.set(mensajeError(error, 'No se pudo consultar el listado de pedidos.')),
-    });
-  }
+  protected cargar(): void { this.listado.cargar(); }
 
   protected abrir(accion: AccionPedido, pedido: Orden): void {
     this.accion.set(accion);
@@ -130,7 +112,7 @@ export class PedidosAdminPage implements OnInit {
       next: actualizado => {
         this.actualizarFila(actualizado);
         this.dialogo().nativeElement.close();
-        toast.success(accion === 'cancelar' ? 'Pedido cancelado.' : 'Estado del pedido actualizado.');
+        this.listado.cargar(); toast.success(accion === 'cancelar' ? 'Pedido cancelado.' : 'Estado del pedido actualizado.');
       },
       error: error => this.errorAccion.set(mensajeError(error, 'No se pudo guardar el estado del pedido.')),
     });

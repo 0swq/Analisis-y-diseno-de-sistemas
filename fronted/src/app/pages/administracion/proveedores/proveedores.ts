@@ -1,3 +1,5 @@
+import { ListadoAdmin } from '../../../_helpers/listado-admin';
+import { AdminPaginacion } from '../../../_shared/componentes/admin-paginacion/admin-paginacion';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -14,19 +16,21 @@ type CampoProveedor = typeof CAMPOS_PROVEEDOR[number];
 @Component({
   selector: 'app-proveedores-page',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule],
+  imports: [AdminPaginacion, FormsModule, ReactiveFormsModule],
   templateUrl: './proveedores.html',
   styleUrl: './proveedores.css',
 })
 export class ProveedoresPage implements OnInit {
+  readonly listado = new ListadoAdmin<Proveedor>('proveedores',filas=>this.proveedores.set(filas));
+  protected filtrar(demora=0) { this.listado.filtrar({q:this.busqueda()},demora); }
   private readonly catalogo = inject(AdminCatalogoService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
   protected readonly proveedores = signal<Proveedor[]>([]);
   protected readonly busqueda = signal('');
-  protected readonly cargando = signal(false);
-  protected readonly error = signal('');
+  protected readonly cargando = this.listado.cargando;
+  protected readonly error = this.listado.error;
   protected readonly accion = signal<AccionProveedor>({ tipo: 'crear' });
   protected readonly errorAccion = signal('');
   protected readonly procesando = signal(false);
@@ -40,32 +44,14 @@ export class ProveedoresPage implements OnInit {
     activo: true,
   });
 
-  protected readonly activos = computed(() => this.proveedores().filter(proveedor => proveedor.activo).length);
-  protected readonly visibles = computed(() => {
-    const termino = normalizar(this.busqueda().trim());
-    const proveedores = this.proveedores();
-    return termino ? proveedores.filter(proveedor => normalizar([
-      proveedor.razonSocial, proveedor.ruc, proveedor.contactoNombre, proveedor.telefono, proveedor.correo,
-    ].join(' ')).includes(termino)) : proveedores;
-  });
+  protected readonly activos = computed(() => this.listado.resumen()['activos'] || 0);
+  protected readonly visibles = computed(() => this.proveedores());
 
   ngOnInit(): void {
     this.cargar();
   }
 
-  protected cargar(): void {
-    if (this.cargando() || this.procesando()) return;
-
-    this.cargando.set(true);
-    this.error.set('');
-    this.catalogo.listar<Proveedor>('proveedores').pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.cargando.set(false)),
-    ).subscribe({
-      next: proveedores => this.proveedores.set(proveedores),
-      error: error => this.error.set(mensajeError(error, 'No se pudo consultar el directorio de proveedores.')),
-    });
-  }
+  protected cargar(): void { this.listado.cargar(); }
 
   protected abrirEditor(proveedor?: Proveedor): void {
     this.accion.set(proveedor ? { tipo: 'editar', proveedor } : { tipo: 'crear' });
@@ -156,7 +142,7 @@ export class ProveedoresPage implements OnInit {
           ? proveedores.map(item => item.id === id ? proveedor : item)
           : [proveedor, ...proveedores]);
         this.dialogo().nativeElement.close();
-        toast.success(id ? 'Proveedor actualizado.' : 'Proveedor creado.');
+        this.listado.cargar(); toast.success(id ? 'Proveedor actualizado.' : 'Proveedor creado.');
       },
       error: error => this.errorAccion.set(mensajeError(error, 'No se pudo guardar el proveedor.')),
     });
@@ -178,7 +164,7 @@ export class ProveedoresPage implements OnInit {
           proveedor.id === id ? { ...proveedor, activo: false } : proveedor,
         ));
         this.dialogo().nativeElement.close();
-        toast.success('Proveedor desactivado.');
+        this.listado.cargar(); toast.success('Proveedor desactivado.');
       },
       error: error => this.errorAccion.set(mensajeError(error, 'No se pudo eliminar el proveedor.')),
     });
@@ -194,7 +180,7 @@ export class ProveedoresPage implements OnInit {
     ).subscribe({
       next: actualizado => {
         this.proveedores.update(proveedores => proveedores.map(item => item.id === actualizado.id ? actualizado : item));
-        toast.success(actualizado.activo ? 'Proveedor activado.' : 'Proveedor desactivado.');
+        this.listado.cargar(); toast.success(actualizado.activo ? 'Proveedor activado.' : 'Proveedor desactivado.');
       },
       error: error => {
         toast.error(mensajeError(error, 'No se pudo cambiar el estado del proveedor.'));

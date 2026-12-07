@@ -48,6 +48,7 @@ describe('ManageStock', () => {
     const filtro = panel.querySelector<HTMLSelectElement>('.toolbar select')!;
     filtro.value = 'bajo';
     filtro.dispatchEvent(new Event('change'));
+    cargar([agotado],[agotado]);
     await fixture.whenStable();
     fixture.detectChanges();
     expect(panel.querySelectorAll('tbody tr')).toHaveLength(1);
@@ -57,12 +58,13 @@ describe('ManageStock', () => {
     filtro.dispatchEvent(new Event('change'));
     escribir(panel.querySelector('input[type="search"]')!, 'lampara');
     await fixture.whenStable();
+    cargar([disponible],[]);
     fixture.detectChanges();
     expect(panel.querySelectorAll('tbody tr')).toHaveLength(1);
     expect(panel.querySelector('tbody tr')?.textContent).toContain('L-001');
   });
 
-  it('calcula las alertas desde el listado si falla el endpoint de bajo stock', () => {
+  it('muestra los conteos globales enviados por la API paginada', () => {
     cargar([{ ...disponible, cantidad: 5 }, agotado, sinMinimo], null);
     expect(panel.querySelector('.stats article:nth-child(2) strong')?.textContent).toBe('2');
     expect(panel.querySelectorAll('tbody tr')).toHaveLength(3);
@@ -84,6 +86,7 @@ describe('ManageStock', () => {
     const solicitud = http.expectOne({ method: 'PUT', url: porProducto });
     expect(solicitud.request.body).toEqual({ stockMinimo: 8, ubicacionAlmacen: 'Estante B' });
     solicitud.flush({ success: true, data: { ...disponible, stockMinimo: 8, ubicacionAlmacen: 'Estante B' } });
+    cargar([{...disponible,stockMinimo:8,ubicacionAlmacen:'Estante B'}],[disponible]);
     fixture.detectChanges();
     expect(dialogo.open).toBe(false);
     expect(panel.querySelector('tbody tr')?.textContent).toContain('Estante B');
@@ -105,14 +108,13 @@ describe('ManageStock', () => {
     const solicitud = http.expectOne({ method: 'PUT', url: porProducto });
     expect(solicitud.request.body).toEqual({ ubicacionAlmacen: '' });
     solicitud.flush({ success: true, data: { ...disponible, ubicacionAlmacen: '' } });
+    cargar([{...disponible,ubicacionAlmacen:''}],[]);
     fixture.detectChanges();
     expect(panel.querySelector('tbody tr')?.textContent).toContain('Sin ubicación');
   });
 
   it('permite reintentar si falla el listado y distingue una base vacía', () => {
-    http.expectOne(environment.apiUrl + '/productos').flush({ success: true, data: productos });
-    http.expectOne(url + '/bajo-stock').flush({ success: true, data: [] });
-    http.expectOne(url).flush({ message: 'Servicio no disponible' }, { status: 503, statusText: 'Unavailable' });
+    http.expectOne(r=>r.url===`${environment.apiUrl}/administracion/listados/stocks`).flush({ message: 'Servicio no disponible' }, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
     expect(panel.querySelector('[role="alert"]')?.textContent).toContain('Servicio no disponible');
     panel.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
@@ -121,11 +123,8 @@ describe('ManageStock', () => {
   });
 
   function cargar(stocks: Stock[], bajos: Stock[] | null): void {
-    http.expectOne({ method: 'GET', url }).flush({ success: true, data: stocks });
-    http.expectOne(environment.apiUrl + '/productos').flush({ success: true, data: productos });
-    const alertas = http.expectOne(url + '/bajo-stock');
-    if (bajos == null) alertas.flush({}, { status: 500, statusText: 'Internal Server Error' });
-    else alertas.flush({ success: true, data: bajos });
+    const contenido=stocks.map(s=>({...s,producto:productos.find(p=>p.id===s.productoId)}));
+    http.match(r=>r.url===`${environment.apiUrl}/administracion/listados/stocks`).find(r=>!r.cancelled)!.flush({success:true,data:{contenido,total:stocks.length,paginas:1,pagina:0,tamano:10,resumen:{total:stocks.length,agotados:stocks.filter(s=>!s.cantidad).length,bajos:stocks.filter(s=>s.stockMinimo!=null&&s.cantidad<=s.stockMinimo).length}}});
     fixture.detectChanges();
   }
 

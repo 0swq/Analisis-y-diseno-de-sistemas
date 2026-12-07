@@ -42,6 +42,7 @@ describe('ProveedoresPage', () => {
     for (const termino of [' iluminacion ', proveedor.ruc, 'lucia']) {
       escribir(buscar, termino);
       await fixture.whenStable();
+      listar([proveedor]);
       fixture.detectChanges();
       expect(panel.querySelectorAll('tbody tr')).toHaveLength(1);
       expect(panel.querySelector('tbody tr')?.textContent).toContain(proveedor.razonSocial);
@@ -63,6 +64,7 @@ describe('ProveedoresPage', () => {
     const solicitud = http.expectOne({ method: 'POST', url });
     expect(solicitud.request.body).toMatchObject(datos);
     solicitud.flush({ success: true, data: { id: proveedor.id, ...datos } });
+    listar([{...proveedor,...datos}]);
     fixture.detectChanges();
     expect(dialogo.open).toBe(false);
     expect(panel.querySelector('tbody tr')?.textContent).toContain(proveedor.razonSocial);
@@ -81,6 +83,7 @@ describe('ProveedoresPage', () => {
     const { id, ...datos } = proveedor;
     expect(solicitud.request.body).toEqual({ ...datos, telefono: '5550124' });
     solicitud.flush({ success: true, data: { id, ...solicitud.request.body } });
+    listar([{...proveedor,...solicitud.request.body}]);
     fixture.detectChanges();
     expect(panel.querySelector('tbody tr')?.textContent).toContain('5550124');
   });
@@ -99,6 +102,7 @@ describe('ProveedoresPage', () => {
     dialogo.querySelector<HTMLButtonElement>('.primary')!.click();
     http.expectOne({ method: 'DELETE', url: `${url}/${proveedor.id}` })
       .flush(null, { status: 204, statusText: 'No Content' });
+    listar([{...proveedor,activo:false}]);
     fixture.detectChanges();
     expect(dialogo.open).toBe(false);
     expect(panel.querySelector('tbody .status')?.textContent).toContain('Inactivo');
@@ -107,12 +111,13 @@ describe('ProveedoresPage', () => {
     panel.querySelector<HTMLButtonElement>('button[title="Reactivar"]')!.click();
     http.expectOne({ method: 'PATCH', url: `${url}/${proveedor.id}/toggle-activo` })
       .flush({ success: true, data: proveedor });
+    listar([proveedor]);
     fixture.detectChanges();
     expect(panel.querySelector('tbody .status')?.textContent).toContain('Activo');
   });
 
   function listar(datos: Proveedor[]): void {
-    http.expectOne({ method: 'GET', url }).flush({ success: true, data: datos });
+    http.expectOne(r=>r.url===`${environment.apiUrl}/administracion/listados/proveedores`).flush({ success: true, data: {contenido:datos,total:datos.length,paginas:1,pagina:0,tamano:10,resumen:{total:datos.length,activos:datos.filter(p=>p.activo).length}} });
     fixture.detectChanges();
   }
 

@@ -41,6 +41,7 @@ describe('PedidosAdminPage', () => {
     expect(panel.querySelector('.stats article:nth-child(2) strong')?.textContent).toBe('1');
 
     elegir(panel.querySelector('.toolbar select')!, 'PENDIENTE');
+    listar([pedido]);
     await fixture.whenStable();
     fixture.detectChanges();
     expect(panel.querySelectorAll('tbody tr')).toHaveLength(1);
@@ -62,6 +63,7 @@ describe('PedidosAdminPage', () => {
     const solicitud = http.expectOne({ method: 'PATCH', url: `${url}/${pedido.id}/estado` });
     expect(solicitud.request.body).toEqual({ estado: 'EN_PREPARACION' });
     solicitud.flush({ success: true, data: { ...pedido, estado: 'EN_PREPARACION' } });
+    listar([{...pedido,estado:'EN_PREPARACION'}]);
     fixture.detectChanges();
     expect(panel.querySelector('tbody .status')?.textContent).toContain('En preparación');
   });
@@ -78,6 +80,7 @@ describe('PedidosAdminPage', () => {
     const solicitud = http.expectOne({ method: 'PATCH', url: `${url}/${pedido.id}/estado` });
     expect(solicitud.request.body).toEqual({ estado: 'CANCELADO' });
     solicitud.flush({ success: true, data: { ...pedido, estado: 'CANCELADO' } });
+    listar([{...pedido,estado:'CANCELADO'}]);
     fixture.detectChanges();
     expect(dialogo.open).toBe(false);
     expect(panel.querySelector('tbody .status')?.textContent).toContain('Cancelado');
@@ -85,7 +88,7 @@ describe('PedidosAdminPage', () => {
   });
 
   function listar(pedidos: Orden[]): void {
-    http.expectOne({ method: 'GET', url }).flush({ success: true, data: pedidos });
+    http.expectOne(r=>r.url===`${environment.apiUrl}/administracion/listados/ordenes`).flush({ success: true, data: {contenido:[...pedidos].sort((a,b)=>(b.fechaCreacion||'').localeCompare(a.fechaCreacion||'')),total:pedidos.length,paginas:1,pagina:0,tamano:10,resumen:{total:pedidos.length,pendientes:pedidos.filter(p=>p.estado==='PENDIENTE').length}} });
     fixture.detectChanges();
   }
 

@@ -17,7 +17,7 @@
     <div class="stats">
       <article>
         <span class="stat-icon"><i class="bi bi-truck" aria-hidden="true"></i></span>
-        <div><span>Total de proveedores</span><strong>{{ proveedores().length }}</strong></div>
+        <div><span>Total de proveedores</span><strong>{{ listado.resumen()['total'] || 0 }}</strong></div>
       </article>
       <article>
         <span class="stat-icon green"><i class="bi bi-check-circle" aria-hidden="true"></i></span>
@@ -32,7 +32,7 @@
       <span class="access-label" aria-live="polite">
         @if (!cargando() && !error()) {
           <i class="bi bi-list-ul" aria-hidden="true"></i>
-          {{ visibles().length }} {{ visibles().length === 1 ? 'resultado' : 'resultados' }}
+          {{ listado.total() }} {{ listado.total() === 1 ? 'resultado' : 'resultados' }}
         }
       </span>
     </div>
@@ -40,7 +40,7 @@
     <div class="toolbar">
       <label class="search">
         <i class="bi bi-search" aria-hidden="true"></i>
-        <input type="search" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)"
+        <input type="search" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event);filtrar(300)"
           placeholder="Buscar por razón social, RUC o contacto" aria-label="Buscar proveedores">
       </label>
     </div>
@@ -132,10 +132,8 @@
       </div>
     }
 
-    @if (!cargando() && !error() && proveedores().length) {
-      <div class="pagination">
-        <span>Mostrando <b>{{ visibles().length }}</b> de <b>{{ proveedores().length }}</b> proveedores</span>
-      </div>
+    @if (!cargando() && !error()) {
+      <app-admin-paginacion [pagina]="listado.pagina()" [tamano]="listado.tamano()" [total]="listado.total()" [paginas]="listado.paginas()" [cargando]="listado.cargando()" (cambiarPagina)="listado.irPagina($event)" (cambiarTamano)="listado.cambiarTamano($event)" />
     }
   </div>
 

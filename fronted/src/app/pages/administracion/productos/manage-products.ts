@@ -1,7 +1,9 @@
+import { ListadoAdmin } from '../../../_helpers/listado-admin';
+import { AdminPaginacion } from '../../../_shared/componentes/admin-paginacion/admin-paginacion';
 import { environment } from '../../../../environments/environment';
 import { ApiResponse } from '../../../models/auth.interface';
 import { CurrencyPipe } from '@angular/common';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -22,11 +24,13 @@ interface DatosEditor {
 
 @Component({
   selector: 'app-manage-products',
-  imports: [CurrencyPipe, FormsModule, ReactiveFormsModule],
+  imports: [AdminPaginacion, CurrencyPipe, FormsModule, ReactiveFormsModule],
   templateUrl: './manage-products.html',
   styleUrl: './manage-products.css',
 })
 export class ManageProducts implements OnInit {
+  readonly listado=new ListadoAdmin<Producto>('productos',filas=>{this.productos.set(filas);this.fotosFallidas.clear();});
+
   protected readonly catalogo = inject(AdminCatalogoService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly apiProductos = inject(ProductoService);
@@ -43,17 +47,15 @@ export class ManageProducts implements OnInit {
   protected soltarImagen(event: DragEvent): void {event.preventDefault();this.arrastrando.set(false);if(!this.procesando())this.recibirImagen(event.dataTransfer?.files);}
   private recibirImagen(files?: FileList|null): void {if(this.procesando()||!files?.length)return;if(files.length!==1){this.errorImagen.set('Selecciona una sola imagen.');return;}const file=files[0];if(!['image/jpeg','image/png','image/webp'].includes(file.type)){this.errorImagen.set('Usa una imagen JPG, PNG o WebP.');return;}if(!file.size||file.size>10*1024*1024){this.errorImagen.set('La imagen debe tener contenido y pesar como máximo 10 MB.');return;}const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{if(this.vistaPrevia().startsWith('blob:'))URL.revokeObjectURL(this.vistaPrevia());this.archivoImagen.set(file);this.vistaPrevia.set(url);this.errorImagen.set('');};img.onerror=()=>{URL.revokeObjectURL(url);this.errorImagen.set('El archivo no contiene una imagen válida.');};img.src=url;}
   protected quitarImagen(): void {if(this.procesando())return;this.limpiarImagen();this.formulario.controls.imagenUrl.setValue('');}
-  private peticionPagina?: Subscription; private temporizador?: ReturnType<typeof setTimeout>;
-  private readonly http=inject(HttpClient);
-  protected readonly pagina=signal(1);
-  protected readonly total=signal(0);
-  protected readonly totalPaginas=signal(1);
-  protected buscar(texto:string){this.busqueda.set(texto);this.pagina.set(1);clearTimeout(this.temporizador);this.temporizador=setTimeout(()=>this.cargar(),250);}
-  protected irPagina(p:number){if(p<1||p>this.totalPaginas()||this.cargando())return;this.pagina.set(p);this.cargar();}
+  protected readonly pagina=this.listado.pagina;
+  protected readonly total=this.listado.total;
+  protected readonly totalPaginas=this.listado.paginas;
+  protected buscar(texto:string){this.busqueda.set(texto);this.listado.filtrar({q:texto},250);}
+  protected irPagina(p:number){this.listado.irPagina(p);}
   protected readonly productos = signal<Producto[]>([]);
   protected readonly busqueda = signal('');
-  protected readonly cargando = signal(false);
-  protected readonly error = signal('');
+  protected readonly cargando = this.listado.cargando;
+  protected readonly error = this.listado.error;
   protected readonly fotosFallidas = new Set<string>();
   protected readonly editandoId = signal<string | null>(null);
   protected readonly productoParaEliminar = signal<Producto | null>(null);
@@ -75,7 +77,7 @@ export class ManageProducts implements OnInit {
     activo: true,
   });
 
-  protected readonly activos = computed(() => this.productos().filter(producto => producto.activo).length);
+  protected readonly activos = computed(() => this.listado.resumen()['activos'] || 0);
   protected readonly visibles = computed(()=>this.productos());
 
   ngOnInit(): void {
@@ -83,23 +85,7 @@ export class ManageProducts implements OnInit {
     this.cargar();
   }
 
-  protected cargar(): void {
-    this.peticionPagina?.unsubscribe();
-
-    this.cargando.set(true);
-    this.error.set('');
-    this.peticionPagina=this.http.get<ApiResponse<{contenido:Producto[];total:number;paginas:number}>>(`${environment.apiUrl}/productos/pagina`,{params:{pagina:this.pagina()-1,tamano:10,q:this.busqueda()}}).pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.cargando.set(false)),
-    ).subscribe({
-      next: productos => {
-        this.fotosFallidas.clear();
-        if(!productos.success||!productos.data){this.error.set('No se pudo cargar la página.');return;}
-        this.productos.set(productos.data.contenido);this.total.set(productos.data.total);this.totalPaginas.set(Math.max(1,productos.data.paginas));
-      },
-      error: error => this.error.set(mensajeError(error, 'No se pudo consultar el catálogo.')),
-    });
-  }
+  protected cargar(): void {this.listado.cargar();}
 
   protected abrirEditor(producto?: Producto): void {
     this.limpiarImagen();this.editandoId.set(producto?.id ?? null);
@@ -233,7 +219,7 @@ export class ManageProducts implements OnInit {
           item.id === producto.id ? { ...item, activo: false } : item,
         ));
         this.confirmacion().nativeElement.close();
-        toast.success('Producto eliminado del catálogo de la tienda.');
+        this.listado.cargar();toast.success('Producto eliminado del catálogo de la tienda.');
       },
       error: error => this.errorAccion.set(mensajeError(error, 'No se pudo eliminar el producto.')),
     });

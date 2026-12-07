@@ -32,7 +32,7 @@
       <span class="access-label" aria-live="polite">
         @if (!cargando() && !error()) {
           <i class="bi bi-list-ul" aria-hidden="true"></i>
-          {{ visibles().length }} {{ visibles().length === 1 ? 'resultado' : 'resultados' }}
+          {{ listado.total() }} {{ listado.total() === 1 ? 'resultado' : 'resultados' }}
         }
       </span>
     </div>
@@ -59,7 +59,7 @@
       </div>
     } @else if (visibles().length === 0) {
       <div class="state" role="status">
-        <i class="bi" [class.bi-search]="productos().length > 0" [class.bi-box-seam]="!productos().length"
+        <i class="bi" [class.bi-search]="(listado.resumen()['total'] || 0) > 0" [class.bi-box-seam]="!listado.resumen()['total']"
           aria-hidden="true"></i>
         @if (busqueda()) {
           <h3>No encontramos productos</h3>
@@ -132,10 +132,8 @@
       </div>
     }
 
-    @if (!cargando() && !error() && productos().length) {
-      <div class="pagination">
-        <span>Mostrando <b>{{ visibles().length }}</b> de <b>{{ total() }}</b> productos · Página {{pagina()}} de {{totalPaginas()}}</span><div class="page-buttons"><button type="button" class="refresh" (click)="irPagina(pagina()-1)" [disabled]="pagina()<=1||cargando()">Anterior</button><button type="button" class="refresh" (click)="irPagina(pagina()+1)" [disabled]="pagina()>=totalPaginas()||cargando()">Siguiente</button></div>
-      </div>
+    @if (!cargando() && !error()) {
+      <app-admin-paginacion [pagina]="listado.pagina()" [tamano]="listado.tamano()" [total]="listado.total()" [paginas]="listado.paginas()" [cargando]="listado.cargando()" (cambiarPagina)="listado.irPagina($event)" (cambiarTamano)="listado.cambiarTamano($event)" />
     }
   </div>
 

@@ -10,7 +10,7 @@ describe('ManageProducts', () => {
   let http: HttpTestingController;
   let panel: HTMLElement;
   const url = `${environment.apiUrl}/productos`;
-  const paginaUrl = `${url}/pagina`;
+  const paginaUrl = `${environment.apiUrl}/administracion/listados/productos`;
   const producto = { id: 'p1', sku: 'FR-001', nombre: 'Pastillas de freno', precio: 45, activo: true };
   const categoria = { id: 'c1', nombre: 'Frenos', activo: true };
   const proveedor = { id: 'pr1', razonSocial: 'Proveedor demo', activo: true };
@@ -36,8 +36,8 @@ describe('ManageProducts', () => {
     const solicitud = http.expectOne(peticion => peticion.method === 'GET' && peticion.url === paginaUrl);
     expect(solicitud.request.params.get('pagina')).toBe('0');
     expect(solicitud.request.params.get('tamano')).toBe('10');
-    expect(solicitud.request.params.get('q')).toBe(q);
-    solicitud.flush({ success: true, data: { contenido: data, total, paginas } });
+    expect(solicitud.request.params.get('q') || '').toBe(q);
+    solicitud.flush({ success: true, data: { contenido: data, total, paginas, pagina:0, tamano:10, resumen:{total,activos:data.filter((p:any)=>p.activo).length} } });
   }
 
   it('lista productos activos e inactivos de la API y permite buscar por SKU o descripción', async () => {
@@ -165,10 +165,11 @@ describe('ManageProducts', () => {
     panel.querySelector<HTMLButtonElement>('dialog[open] .primary')!.click();
     http.expectOne({ method: 'DELETE', url: `${url}/${producto.id}` })
       .flush(null, { status: 204, statusText: 'No Content' });
+    flushPagina([{...producto,activo:false}]);
     fixture.detectChanges();
     expect(panel.querySelector('dialog[open]')).toBeNull();
     expect(panel.querySelector('tbody .status')?.textContent).toContain('Inactivo');
-    expect(eliminar.disabled).toBe(true);
+    expect(panel.querySelector<HTMLButtonElement>('button[title="Eliminar"]')?.disabled).toBe(true);
   });
 
   function cargarOpciones(): void {

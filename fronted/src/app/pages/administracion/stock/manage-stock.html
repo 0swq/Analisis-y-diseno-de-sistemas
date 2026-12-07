@@ -16,7 +16,7 @@
       </article>
       <article>
         <span class="stat-icon warning"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span>
-        <div><span>En el mínimo o por debajo</span><strong>{{ stocksBajos().length }}</strong></div>
+        <div><span>En el mínimo o por debajo</span><strong>{{ listado.resumen()['bajos'] || 0 }}</strong></div>
       </article>
       <article>
         <span class="stat-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
@@ -31,7 +31,7 @@
       <span class="access-label" aria-live="polite">
         @if (!cargando() && !error()) {
           <i class="bi bi-list-ul" aria-hidden="true"></i>
-          {{ visibles().length }} {{ visibles().length === 1 ? 'resultado' : 'resultados' }}
+          {{ listado.total() }} {{ listado.total() === 1 ? 'resultado' : 'resultados' }}
         }
       </span>
     </div>
@@ -39,11 +39,11 @@
     <div class="toolbar">
       <label class="search">
         <i class="bi bi-search" aria-hidden="true"></i>
-        <input type="search" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)"
+        <input type="search" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event);filtrar(300)"
           placeholder="Buscar por producto, SKU o ubicación" aria-label="Buscar existencias">
       </label>
       <label class="select-field">Estado
-        <select [ngModel]="filtro()" (ngModelChange)="filtro.set($event)">
+        <select [ngModel]="filtro()" (ngModelChange)="filtro.set($event);filtrar()">
           <option value="todos">Todos los estados</option>
           <option value="bajo">En el mínimo o por debajo</option>
           <option value="agotado">Agotados</option>
@@ -127,10 +127,8 @@
       </div>
     }
 
-    @if (!cargando() && !error() && total()) {
-      <div class="pagination">
-        <span>Mostrando <b>{{ visibles().length }}</b> de <b>{{ total() }}</b> registros</span>
-      </div>
+    @if (!cargando() && !error()) {
+      <app-admin-paginacion [pagina]="listado.pagina()" [tamano]="listado.tamano()" [total]="listado.total()" [paginas]="listado.paginas()" [cargando]="listado.cargando()" (cambiarPagina)="listado.irPagina($event)" (cambiarTamano)="listado.cambiarTamano($event)" />
     }
   </div>
 
@@ -192,5 +190,5 @@
     }
   </dialog>
 
-<dialog #movimientoDialog class="catalog-dialog movement-dialog" (cancel)="cerrarMovimiento($event)"><div class="dialog-heading"><div><span class="eyebrow">INVENTARIO · TRAZABILIDAD</span><h2>Movimientos de stock</h2></div><button type="button" class="close" (click)="cerrarMovimiento()" [disabled]="enviando()" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></div>@if(movimientoStock();as stock){<p>{{productoDe(stock)?.nombre}} · Existencias: <strong>{{stock.cantidad}}</strong></p><form #movForm="ngForm" novalidate (ngSubmit)="guardarMovimiento()"><fieldset [disabled]="enviando()"><div class="movement-grid"><label class="form-field">Tipo<select name="tipo" [(ngModel)]="tipoMovimiento"><option value="ENTRADA">Entrada</option><option value="SALIDA">Salida</option><option value="AJUSTE">Ajuste de inventario</option></select></label><label class="form-field">{{tipoMovimiento==='AJUSTE'?'Cantidad final de stock':'Cantidad del movimiento'}}<input type="number" name="cantidad" [(ngModel)]="cantidadMovimiento" #cant="ngModel" min="0" max="2147483647" step="1" required>@if((cant.dirty||cant.touched||intentoMovimiento)&&errorCantidad()){<small class="action-error">{{errorCantidad()}}</small>}</label><label class="form-field">Motivo obligatorio<input name="motivo" [(ngModel)]="motivoMovimiento" #motivo="ngModel" required minlength="5" maxlength="255" placeholder="Ej. Reposición del proveedor">@if((motivo.dirty||motivo.touched||intentoMovimiento)&&motivoMovimiento.trim().length<5){<small class="action-error">Describe el motivo con al menos 5 caracteres.</small>}</label><label class="form-field">Referencia (opcional)<input name="referencia" [(ngModel)]="referenciaMovimiento" maxlength="255" placeholder="Guía, factura o documento"></label></div><p class="movement-preview">Stock actual: {{stock.cantidad}} → Stock resultante: <strong>{{resultadoMovimiento}}</strong></p><label class="form-field">Para confirmar escribe: <strong>confirmo hacer este movimiento</strong><input name="confirmacion" [(ngModel)]="frase" autocomplete="off" spellcheck="false" placeholder="Escribe la frase exacta">@if(intentoMovimiento&&frase!=='confirmo hacer este movimiento'){<small class="action-error">La frase debe coincidir exactamente.</small>}</label><div class="dialog-actions"><button class="refresh" type="button" (click)="cerrarMovimiento()">Cancelar</button><button class="primary" type="submit" [disabled]="frase!=='confirmo hacer este movimiento'||!!errorCantidad()||motivoMovimiento.trim().length<5||cargandoHistorial()">{{enviando()?'Registrando…':'Confirmar movimiento'}}</button></div></fieldset></form>@if(errorMovimiento()){<p class="action-error" role="alert">{{errorMovimiento()}}</p>}<div class="movement-heading"><h3>Historial del producto</h3></div>@if(cargandoHistorial()){<p role="status">Cargando movimientos…</p>}@else{<div class="table-scroll"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Cantidad</th><th>Antes → Después</th><th>Motivo / Referencia</th></tr></thead><tbody>@for(m of historial();track m.id){<tr><td>{{m.fecha | date:'dd/MM/yyyy HH:mm'}}</td><td>{{m.tipo}}</td><td>{{m.cantidad}}</td><td>{{m.stockAnterior}} → {{m.stockNuevo}}</td><td>{{m.motivo}}<small>{{m.referencia}}</small></td></tr>}@empty{<tr><td colspan="5">No hay movimientos registrados.</td></tr>}</tbody></table></div>}}</dialog>
+<dialog #movimientoDialog class="catalog-dialog movement-dialog" (cancel)="cerrarMovimiento($event)"><div class="dialog-heading"><div><span class="eyebrow">INVENTARIO · TRAZABILIDAD</span><h2>Movimientos de stock</h2></div><button type="button" class="close" (click)="cerrarMovimiento()" [disabled]="enviando()" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></div>@if(movimientoStock();as stock){<p>{{productoDe(stock)?.nombre}} · Existencias: <strong>{{stock.cantidad}}</strong></p><form #movForm="ngForm" novalidate (ngSubmit)="guardarMovimiento()"><fieldset [disabled]="enviando()"><div class="movement-grid"><label class="form-field">Tipo<select name="tipo" [(ngModel)]="tipoMovimiento"><option value="ENTRADA">Entrada</option><option value="SALIDA">Salida</option><option value="AJUSTE">Ajuste de inventario</option></select></label><label class="form-field">{{tipoMovimiento==='AJUSTE'?'Cantidad final de stock':'Cantidad del movimiento'}}<input type="number" name="cantidad" [(ngModel)]="cantidadMovimiento" #cant="ngModel" min="0" max="2147483647" step="1" required>@if((cant.dirty||cant.touched||intentoMovimiento)&&errorCantidad()){<small class="action-error">{{errorCantidad()}}</small>}</label><label class="form-field">Motivo obligatorio<input name="motivo" [(ngModel)]="motivoMovimiento" #motivo="ngModel" required minlength="5" maxlength="255" placeholder="Ej. Reposición del proveedor">@if((motivo.dirty||motivo.touched||intentoMovimiento)&&motivoMovimiento.trim().length<5){<small class="action-error">Describe el motivo con al menos 5 caracteres.</small>}</label><label class="form-field">Referencia (opcional)<input name="referencia" [(ngModel)]="referenciaMovimiento" maxlength="255" placeholder="Guía, factura o documento"></label></div><p class="movement-preview">Stock actual: {{stock.cantidad}} → Stock resultante: <strong>{{resultadoMovimiento}}</strong></p><label class="form-field">Para confirmar escribe: <strong>confirmo hacer este movimiento</strong><input name="confirmacion" [(ngModel)]="frase" autocomplete="off" spellcheck="false" placeholder="Escribe la frase exacta">@if(intentoMovimiento&&frase!=='confirmo hacer este movimiento'){<small class="action-error">La frase debe coincidir exactamente.</small>}</label><div class="dialog-actions"><button class="refresh" type="button" (click)="cerrarMovimiento()">Cancelar</button><button class="primary" type="submit" [disabled]="frase!=='confirmo hacer este movimiento'||!!errorCantidad()||motivoMovimiento.trim().length<5||cargandoHistorial()||!!movimientos.error()">{{enviando()?'Registrando…':'Confirmar movimiento'}}</button></div></fieldset></form>@if(errorMovimiento()){<p class="action-error" role="alert">{{errorMovimiento()}}</p>}<div class="movement-heading"><h3>Historial del producto</h3></div>@if(movimientos.error()){<p class="action-error" role="alert">{{movimientos.error()}}</p><button type="button" class="refresh" (click)="movimientos.cargar()">Reintentar historial</button>}@if(cargandoHistorial()){<p role="status">Cargando movimientos…</p>}@else{<div class="table-scroll"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Cantidad</th><th>Antes → Después</th><th>Motivo / Referencia</th></tr></thead><tbody>@for(m of historial();track m.id){<tr><td>{{m.fecha | date:'dd/MM/yyyy HH:mm'}}</td><td>{{m.tipo}}</td><td>{{m.cantidad}}</td><td>{{m.stockAnterior}} → {{m.stockNuevo}}</td><td>{{m.motivo}}<small>{{m.referencia}}</small></td></tr>}@empty{<tr><td colspan="5">No hay movimientos registrados.</td></tr>}</tbody></table></div><app-admin-paginacion [pagina]="movimientos.pagina()" [tamano]="movimientos.tamano()" [total]="movimientos.total()" [paginas]="movimientos.paginas()" [cargando]="movimientos.cargando()" (cambiarPagina)="movimientos.irPagina($event)" (cambiarTamano)="movimientos.cambiarTamano($event)" />}}</dialog>
 </section>

@@ -102,6 +102,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/usuarios/**").hasAnyRole(roles(Permiso.USUARIO_GESTIONAR))
                         .requestMatchers("/api/dashboard", "/api/dashboard/**").hasAnyRole(roles(Permiso.REPORTE_VER))
                         .requestMatchers("/api/pagos/**").hasAnyRole(roles(Permiso.PAGO_GESTIONAR))
+                        .requestMatchers("/api/administracion/**").hasAnyRole(roles(Permiso.PRODUCTO_GESTIONAR))
 
                         .requestMatchers(HttpMethod.GET,
                                 "/api/ordenes", "/api/ordenes/*",

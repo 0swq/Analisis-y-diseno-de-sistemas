@@ -11,7 +11,7 @@
     <div class="stats">
       <article>
         <span class="stat-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
-        <div><span>Total de pedidos</span><strong>{{ pedidos().length }}</strong></div>
+        <div><span>Total de pedidos</span><strong>{{ listado.resumen()['total'] || 0 }}</strong></div>
       </article>
       <article>
         <span class="stat-icon blue"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
@@ -26,7 +26,7 @@
       <span class="access-label" aria-live="polite">
         @if (!cargando() && !error()) {
           <i class="bi bi-list-ul" aria-hidden="true"></i>
-          {{ visibles().length }} {{ visibles().length === 1 ? 'resultado' : 'resultados' }}
+          {{ listado.total() }} {{ listado.total() === 1 ? 'resultado' : 'resultados' }}
         }
       </span>
     </div>
@@ -34,11 +34,11 @@
     <div class="toolbar">
       <label class="search">
         <i class="bi bi-search" aria-hidden="true"></i>
-        <input type="search" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)"
+        <input type="search" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event);filtrar(300)"
           placeholder="Buscar por número de pedido, dirección o teléfono" aria-label="Buscar pedidos">
       </label>
       <label class="select-field">Estado
-        <select [ngModel]="filtroEstado()" (ngModelChange)="filtroEstado.set($event)">
+        <select [ngModel]="filtroEstado()" (ngModelChange)="filtroEstado.set($event);filtrar()">
           <option value="">Todos los estados</option>
           @for (estado of estados; track estado) { <option [value]="estado">{{ nombresEstado[estado] }}</option> }
         </select>
@@ -118,10 +118,8 @@
       </div>
     }
 
-    @if (!cargando() && !error() && pedidos().length) {
-      <div class="pagination">
-        <span>Mostrando <b>{{ visibles().length }}</b> de <b>{{ pedidos().length }}</b> pedidos</span>
-      </div>
+    @if (!cargando() && !error()) {
+      <app-admin-paginacion [pagina]="listado.pagina()" [tamano]="listado.tamano()" [total]="listado.total()" [paginas]="listado.paginas()" [cargando]="listado.cargando()" (cambiarPagina)="listado.irPagina($event)" (cambiarTamano)="listado.cambiarTamano($event)" />
     }
   </div>
 
