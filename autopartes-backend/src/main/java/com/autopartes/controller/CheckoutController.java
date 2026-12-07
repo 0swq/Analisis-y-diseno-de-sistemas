@@ -42,8 +42,13 @@ public class CheckoutController {
   var orden=repository.bloquearPorId(id).filter(o -> usuario.equals(o.getUsuarioId())).orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado"));
   var pago=pagos.buscarPorOrden(id).orElseThrow(() -> new ResourceNotFoundException("Pago no encontrado"));
   if (!"SIMULADO".equals(pago.getMetodoPago())) throw new BusinessException("Este pago no pertenece al simulador");
-  if (pago.getEstado()==EstadoPago.APROBADO) return ApiResponse.ok(resumen(orden));
+  if(orden.getEstado()==EstadoOrden.CANCELADO||pago.getEstado()==EstadoPago.REEMBOLSADO)throw new BusinessException("El pedido ya no admite intentos de pago");
+  if (pago.getEstado()==EstadoPago.APROBADO) {
+   if(request.resultado()!=Resultado.APROBADO)throw new BusinessException("Un pago aprobado no se puede rechazar");
+   return ApiResponse.ok(resumen(orden));
+  }
   if (orden.getEstado()!=EstadoOrden.PENDIENTE) throw new BusinessException("El pedido ya no admite intentos de pago");
+  if(pago.getEstado()==EstadoPago.RECHAZADO)pagos.actualizarEstado(pago.getId(),EstadoPago.PENDIENTE);
   if (request.resultado()==Resultado.APROBADO) {
    pagos.actualizarEstado(pago.getId(),EstadoPago.APROBADO);
    orden=ordenes.actualizarEstado(id,EstadoOrden.PAGADO);

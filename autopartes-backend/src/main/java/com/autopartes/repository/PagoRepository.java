@@ -12,6 +12,17 @@ import java.util.UUID;
 @Repository
 public interface PagoRepository extends JpaRepository<Pago, UUID> {
 
+    @org.springframework.data.jpa.repository.Query("select p.orden.id from Pago p where p.id=:id")
+    Optional<UUID> buscarOrdenId(@org.springframework.data.repository.query.Param("id") UUID id);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select p from Pago p where p.id=:id")
+    Optional<Pago> bloquearPorId(@org.springframework.data.repository.query.Param("id") UUID id);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select p from Pago p where p.orden.id=:ordenId")
+    Optional<Pago> bloquearPorOrden(@org.springframework.data.repository.query.Param("ordenId") UUID ordenId);
+
     Optional<Pago> findFirstByOrden_Id(UUID ordenId);
 
     Optional<Pago> findByMercadoPagoPagoId(String mercadoPagoPagoId);

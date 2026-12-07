@@ -16,6 +16,10 @@ import java.util.UUID;
 @Builder
 public class OrdenResponse {
 
+    public java.util.List<EstadoOrden> getEstadosPermitidos() {
+        return com.autopartes.model.MaquinasEstados.gestionPedido(estado);
+    }
+
     private UUID id;
     private String numeroOrden;
     private UUID usuarioId;

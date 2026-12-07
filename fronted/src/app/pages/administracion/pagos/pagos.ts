@@ -22,6 +22,6 @@ export class PagosAdminPage implements OnInit {
  get pendientes(){return this.listado.resumen()['pendientes']||0;}
  get totales(){return this.listado.resumen()['montos']||[];}
  limpiar(){this.busqueda='';this.estado='';this.desde='';this.hasta='';this.filtrar();}
- etiqueta(estado:string){return ({APROBADO:'Aprobado',PENDIENTE:'Pendiente',RECHAZADO:'Rechazado',ANULADO:'Anulado',REEMBOLSADO:'Reembolsado'} as Record<string,string>)[estado]||estado;}
+ etiqueta(estado:string){return ({APROBADO:'Aprobado',PENDIENTE:'Pendiente',RECHAZADO:'Rechazado',REEMBOLSADO:'Reembolsado'} as Record<string,string>)[estado]||estado;}
  dinero(p:Pago){return new Intl.NumberFormat('es-PE',{style:'currency',currency:/^[A-Z]{3}$/.test(p.moneda||'')?p.moneda!:'PEN'}).format(Number(p.monto));}
 }

@@ -63,7 +63,7 @@ public class PagoController {
                 .orElse(ResponseEntity.status(404).body(ApiResponse.error("Pago no encontrado")));
     }
 
-    @Operation(summary = "Pagos por estado", description = "Filtra pagos por estado (PENDIENTE, APROBADO, RECHAZADO, ANULADO)")
+    @Operation(summary = "Pagos por estado", description = "Filtra pagos por estado (PENDIENTE, APROBADO, RECHAZADO, REEMBOLSADO)")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Operacion exitosa"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos o regla de negocio incumplida")

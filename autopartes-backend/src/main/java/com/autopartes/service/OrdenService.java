@@ -34,6 +34,8 @@ public class OrdenService {
     private final com.autopartes.service.StockService stockService;
     private final com.autopartes.repository.UsuarioRepository usuarioRepository;
 
+    private final EstadosPedidoPagoService estados;
+
     private static final BigDecimal IGV_RATE = new BigDecimal("0.18");
 
     public OrdenService(com.autopartes.repository.OrdenRepository ordenRepository,
@@ -43,7 +45,7 @@ public class OrdenService {
                         com.autopartes.repository.PagoRepository pagoRepository,
                         com.autopartes.repository.ProductoRepository productoRepository,
                         com.autopartes.service.StockService stockService,
-                        com.autopartes.repository.UsuarioRepository usuarioRepository) {
+                        com.autopartes.repository.UsuarioRepository usuarioRepository, EstadosPedidoPagoService estados) {
         this.ordenRepository = ordenRepository;
         this.itemOrdenRepository = itemOrdenRepository;
         this.carritoRepository = carritoRepository;
@@ -52,6 +54,7 @@ public class OrdenService {
         this.productoRepository = productoRepository;
         this.stockService = stockService;
         this.usuarioRepository = usuarioRepository;
+        this.estados = estados;
     }
 
     @org.springframework.transaction.annotation.Transactional
@@ -166,22 +169,7 @@ public class OrdenService {
     }
 
     public Orden actualizarEstado(UUID ordenId, EstadoOrden nuevoEstado) {
-        Orden orden = ordenRepository.buscarPorId(ordenId)
-                .orElseThrow(() -> new com.autopartes.exception.ResourceNotFoundException("Orden no encontrada"));
-
-        EstadoOrden estadoAnterior = orden.getEstado();
-
-        // Si se cancela y no estaba cancelada, restituir stock
-        if (nuevoEstado == EstadoOrden.CANCELADO && estadoAnterior != EstadoOrden.CANCELADO) {
-            List<ItemOrden> items = itemOrdenRepository.buscarPorOrden(ordenId);
-            for (ItemOrden item : items) {
-                stockService.registrarEntradaAutomatica(item.getProductoId(), item.getCantidad(), orden.getNumeroOrden());
-            }
-        }
-
-        orden.setEstado(nuevoEstado);
-        orden.setFechaActualizacion(java.time.LocalDateTime.now());
-        return ordenRepository.guardar(orden);
+        return estados.cambiarOrden(ordenId,nuevoEstado);
     }
 
     public long contar() {

@@ -18,15 +18,21 @@ public class PagoService {
     private final com.autopartes.repository.PagoRepository repository;
     private final com.autopartes.repository.OrdenRepository ordenRepository;
 
+    private final EstadosPedidoPagoService estados;
+
     public PagoService(com.autopartes.repository.PagoRepository repository,
-                       com.autopartes.repository.OrdenRepository ordenRepository) {
+                       com.autopartes.repository.OrdenRepository ordenRepository, EstadosPedidoPagoService estados) {
         this.repository = repository;
         this.ordenRepository = ordenRepository;
+        this.estados = estados;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Pago crear(PagoRequest request) {
-        Orden orden = ordenRepository.buscarPorId(request.getOrdenId())
+        Orden orden = ordenRepository.bloquearPorId(request.getOrdenId())
                 .orElseThrow(() -> new com.autopartes.exception.ResourceNotFoundException("Orden no encontrada"));
+
+        if(orden.getEstado()!=com.autopartes.model.EstadoOrden.PENDIENTE)throw new com.autopartes.exception.BusinessException("El pedido ya no admite nuevos pagos");
 
         if (repository.buscarPorOrden(request.getOrdenId()).isPresent()) {
             throw new com.autopartes.exception.BusinessException("Ya existe un pago para esta orden");
@@ -69,10 +75,7 @@ public class PagoService {
     }
 
     public Pago actualizarEstado(UUID id, EstadoPago nuevoEstado) {
-        Pago pago = repository.buscarPorId(id)
-                .orElseThrow(() -> new com.autopartes.exception.ResourceNotFoundException("Pago no encontrado"));
-        pago.setEstado(nuevoEstado);
-        return repository.guardar(pago);
+        return estados.cambiarPago(id,nuevoEstado);
     }
 
     public Pago actualizarDatosMercadoPago(UUID id, String mercadoPagoPagoId, String mercadoPagoPreferenciaId) {

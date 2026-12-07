@@ -104,6 +104,7 @@ public class ListadoAdminService {
         var filas=jdbc.queryForList("select "+c.columnas()+" from "+c.tabla()+where+" order by "+orden+",t.id limit :limite offset :offset",params);
         for(var fila:filas) {
             fila.replaceAll((k,v)->v instanceof Timestamp t?t.toLocalDateTime():v);
+            if(recurso.equals("ordenes"))fila.put("estadosPermitidos",com.autopartes.model.MaquinasEstados.gestionPedido(com.autopartes.model.EstadoOrden.valueOf(fila.get("estado").toString())));
             if(recurso.equals("stocks")) {
                 var producto=new LinkedHashMap<String,Object>();producto.put("id",fila.get("productoId"));producto.put("nombre",fila.remove("productoNombre"));producto.put("sku",fila.remove("productoSku"));producto.put("imagenUrl",fila.remove("productoImagen"));fila.put("producto",producto);
             }

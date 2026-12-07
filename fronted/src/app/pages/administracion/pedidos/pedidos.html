@@ -102,11 +102,11 @@
                     <button type="button" title="Ver detalle" (click)="abrir('detalle', pedido)"
                       [attr.aria-label]="'Ver detalle de ' + pedido.numeroOrden"><i class="bi bi-eye" aria-hidden="true"></i></button>
                     <button type="button" title="Editar estado" (click)="abrir('editar', pedido)"
-                      [disabled]="pedido.estado === 'CANCELADO'" [attr.aria-label]="'Editar estado de ' + pedido.numeroOrden">
+                      [disabled]="!puedeEditar(pedido)" [attr.aria-label]="'Editar estado de ' + pedido.numeroOrden">
                       <i class="bi bi-pencil" aria-hidden="true"></i>
                     </button>
                     <button type="button" title="Cancelar pedido" (click)="abrir('cancelar', pedido)"
-                      [disabled]="pedido.estado === 'CANCELADO'" [attr.aria-label]="'Cancelar ' + pedido.numeroOrden">
+                      [disabled]="!puedeCancelar(pedido)" [attr.aria-label]="'Cancelar ' + pedido.numeroOrden">
                       <i class="bi bi-x-circle" aria-hidden="true"></i>
                     </button>
                   </div>
@@ -161,14 +161,15 @@
           @if (pedido.igv != null) { <div><dt>IGV</dt><dd>{{ pedido.igv | currency:moneda:'symbol':'1.2-2' }}</dd></div> }
           <div><dt>Total</dt><dd><strong>{{ (pedido.total | currency:moneda:'symbol':'1.2-2') || '—' }}</strong></dd></div>
         </dl>
-      } @else if (pedido.estado === 'CANCELADO') {
-        <p class="dialog-copy" role="status">Este pedido ya está cancelado.</p>
+      } @else if (modo === 'cancelar' ? !puedeCancelar(pedido) : !puedeEditar(pedido)) {
+        <p class="dialog-copy" role="status">Este pedido ya no permite esta acción. Consulta su estado actualizado.</p>
       } @else if (modo === 'cancelar') {
-        <p class="dialog-copy">El pedido quedará cancelado en el historial y las unidades volverán al stock.</p>
+        <p class="dialog-copy">El pedido quedará cancelado en el historial y las unidades volverán al stock. Si hubo un pago aprobado, el reembolso debe gestionarse y confirmarse por separado.</p>
       } @else {
         <label class="form-field">Nuevo estado
           <select [ngModel]="estadoNuevo()" (ngModelChange)="estadoNuevo.set($event)" [disabled]="procesando()">
-            @for (estado of estadosEditables; track estado) { <option [value]="estado">{{ nombresEstado[estado] }}</option> }
+            <option value="" disabled>Selecciona el siguiente estado</option>
+            @for (estado of estadosEditables(); track estado) { <option [value]="estado">{{ nombresEstado[estado] }}</option> }
           </select>
         </label>
       }
@@ -178,12 +179,12 @@
         <button type="button" class="refresh" (click)="cerrar()" [disabled]="procesando()">
           {{ modo === 'detalle' || pedido.estado === 'CANCELADO' ? 'Cerrar' : 'Volver' }}
         </button>
-        @if (modo === 'cancelar' && pedido.estado !== 'CANCELADO') {
+        @if (modo === 'cancelar' && puedeCancelar(pedido)) {
           <button type="button" class="primary" (click)="guardar()" [disabled]="procesando()">
             {{ procesando() ? 'Cancelando…' : 'Confirmar cancelación' }}
           </button>
-        } @else if (modo === 'editar' && pedido.estado !== 'CANCELADO') {
-          <button type="button" class="primary" (click)="guardar()" [disabled]="procesando() || estadoNuevo() === pedido.estado">
+        } @else if (modo === 'editar' && puedeEditar(pedido)) {
+          <button type="button" class="primary" (click)="guardar()" [disabled]="procesando() || !estadoNuevo()">
             {{ procesando() ? 'Guardando…' : 'Guardar cambios' }}
           </button>
         }

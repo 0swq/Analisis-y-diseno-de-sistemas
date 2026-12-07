@@ -7,6 +7,7 @@ export interface Orden {
   numeroOrden: string;
   usuario?: Usuario;
   estado: EstadoOrden;
+  estadosPermitidos?: EstadoOrden[];
   subtotal?: number | null;
   igv?: number | null;
   total?: number | null;

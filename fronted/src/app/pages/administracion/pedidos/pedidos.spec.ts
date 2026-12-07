@@ -14,7 +14,7 @@ describe('PedidosAdminPage', () => {
   let dialogo: HTMLDialogElement;
   const url = `${environment.apiUrl}/ordenes`;
   const pedido: Orden = {
-    id: 'p1', numeroOrden: 'ORD-001', estado: 'PENDIENTE', fechaCreacion: '2026-11-14T10:00:00',
+    id: 'p1', numeroOrden: 'ORD-001', estado: 'PAGADO', estadosPermitidos:['EN_PREPARACION','CANCELADO'], fechaCreacion: '2026-11-14T10:00:00',
     direccionEntrega: 'Dirección de prueba', telefonoContacto: '5550123', subtotal: 100, igv: 18, total: 118,
   };
 
@@ -35,13 +35,13 @@ describe('PedidosAdminPage', () => {
   afterEach(() => http.verify());
 
   it('carga los pedidos y filtra por estado sin ofrecer compra desde gestión', async () => {
-    listar([pedido, { ...pedido, id: 'p2', numeroOrden: 'ORD-002', estado: 'ENTREGADO', fechaCreacion: '2026-11-15T10:00:00' }]);
+    listar([{...pedido,estado:'PENDIENTE',estadosPermitidos:['CANCELADO']}, { ...pedido, id: 'p2', numeroOrden: 'ORD-002', estado: 'ENTREGADO', estadosPermitidos:[], fechaCreacion: '2026-11-15T10:00:00' }]);
     expect(panel.querySelector('tbody tr')?.textContent).toContain('ORD-002');
     expect(panel.querySelector('.heading-actions a[href="/carrito"]')).toBeNull();
     expect(panel.querySelector('.stats article:nth-child(2) strong')?.textContent).toBe('1');
 
     elegir(panel.querySelector('.toolbar select')!, 'PENDIENTE');
-    listar([pedido]);
+    listar([{...pedido,estado:'PENDIENTE',estadosPermitidos:['CANCELADO']}]);
     await fixture.whenStable();
     fixture.detectChanges();
     expect(panel.querySelectorAll('tbody tr')).toHaveLength(1);
@@ -63,7 +63,7 @@ describe('PedidosAdminPage', () => {
     const solicitud = http.expectOne({ method: 'PATCH', url: `${url}/${pedido.id}/estado` });
     expect(solicitud.request.body).toEqual({ estado: 'EN_PREPARACION' });
     solicitud.flush({ success: true, data: { ...pedido, estado: 'EN_PREPARACION' } });
-    listar([{...pedido,estado:'EN_PREPARACION'}]);
+    listar([{...pedido,estado:'EN_PREPARACION',estadosPermitidos:['ENVIADO','CANCELADO']}]);
     fixture.detectChanges();
     expect(panel.querySelector('tbody .status')?.textContent).toContain('En preparación');
   });
@@ -80,11 +80,28 @@ describe('PedidosAdminPage', () => {
     const solicitud = http.expectOne({ method: 'PATCH', url: `${url}/${pedido.id}/estado` });
     expect(solicitud.request.body).toEqual({ estado: 'CANCELADO' });
     solicitud.flush({ success: true, data: { ...pedido, estado: 'CANCELADO' } });
-    listar([{...pedido,estado:'CANCELADO'}]);
+    listar([{...pedido,estado:'CANCELADO',estadosPermitidos:[]}]);
     fixture.detectChanges();
     expect(dialogo.open).toBe(false);
     expect(panel.querySelector('tbody .status')?.textContent).toContain('Cancelado');
     expect(panel.querySelector<HTMLButtonElement>('button[title="Editar estado"]')?.disabled).toBe(true);
+  });
+
+  it('ofrece únicamente el siguiente estado permitido por el servidor', () => {
+    listar([pedido]); abrir('Editar estado');
+    const opciones = Array.from(dialogo.querySelectorAll('select option')).map(o => (o as HTMLOptionElement).value);
+    expect(opciones).toEqual(['', 'EN_PREPARACION']);
+    const page = fixture.componentInstance as any;
+    page.estadoNuevo.set('ENVIADO'); page.guardar();
+    http.expectNone(r => r.method === 'PATCH');
+  });
+
+  it('bloquea las acciones de pedidos entregados y cancelados', () => {
+    listar([{...pedido,estado:'ENTREGADO',estadosPermitidos:[]},{...pedido,id:'p2',estado:'CANCELADO',estadosPermitidos:[]}]);
+    for(const boton of panel.querySelectorAll<HTMLButtonElement>('button[title="Editar estado"],button[title="Cancelar pedido"]')) {
+      expect(boton.disabled).toBe(true); boton.click();
+    }
+    http.expectNone(r => r.url.startsWith(url));
   });
 
   function listar(pedidos: Orden[]): void {

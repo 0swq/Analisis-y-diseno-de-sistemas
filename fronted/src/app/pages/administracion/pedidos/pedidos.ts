@@ -39,7 +39,9 @@ export class PedidosAdminPage implements OnInit {
 
   protected readonly nombresEstado = NOMBRES_ESTADO;
   protected readonly estados = Object.keys(NOMBRES_ESTADO) as EstadoOrden[];
-  protected readonly estadosEditables: readonly EstadoOrden[] = this.estados.filter(estado => estado !== 'CANCELADO');
+  protected readonly estadosEditables = computed<readonly EstadoOrden[]>(() => (this.detalle()?.estadosPermitidos || []).filter(estado => estado !== 'CANCELADO'));
+  protected puedeEditar(pedido: Orden): boolean { return (pedido.estadosPermitidos || []).some(estado => estado !== 'CANCELADO'); }
+  protected puedeCancelar(pedido: Orden): boolean { return pedido.estadosPermitidos?.includes('CANCELADO') || false; }
   protected readonly pedidos = signal<Orden[]>([]);
   protected readonly busqueda = signal('');
   protected readonly filtroEstado = signal<EstadoOrden | ''>('');
@@ -64,6 +66,7 @@ export class PedidosAdminPage implements OnInit {
   protected cargar(): void { this.listado.cargar(); }
 
   protected abrir(accion: AccionPedido, pedido: Orden): void {
+    if (accion === 'editar' && !this.puedeEditar(pedido) || accion === 'cancelar' && !this.puedeCancelar(pedido)) return;
     this.accion.set(accion);
     this.pedidoId.set(pedido.id);
     this.cargarDetalle();
@@ -80,7 +83,7 @@ export class PedidosAdminPage implements OnInit {
     ).subscribe({
       next: pedido => {
         this.detalle.set(pedido);
-        this.estadoNuevo.set(pedido.estado);
+        this.estadoNuevo.set('');
         this.actualizarFila(pedido);
       },
       error: error => this.errorDetalle.set(mensajeError(error, 'No se pudo consultar el pedido.')),
@@ -101,7 +104,7 @@ export class PedidosAdminPage implements OnInit {
     if (this.procesando() || !pedido || pedido.estado === 'CANCELADO' || accion === 'detalle') return;
 
     const estado = accion === 'cancelar' ? 'CANCELADO' : this.estadoNuevo();
-    if (!estado || estado === pedido.estado || (accion === 'editar' && !this.estadosEditables.includes(estado))) return;
+    if (!estado || !pedido.estadosPermitidos?.includes(estado) || (accion === 'editar' && !this.estadosEditables().includes(estado))) return;
 
     this.procesando.set(true);
     this.errorAccion.set('');
