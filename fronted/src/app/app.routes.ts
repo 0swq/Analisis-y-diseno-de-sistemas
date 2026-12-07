@@ -6,11 +6,10 @@ import { LoginComponent } from './pages/auth/iniciar-sesion/login';
 import { RegisterComponent } from './pages/auth/registro/register';
 import { ProductListComponent } from './pages/catalogo/listado-productos/product-list';
 import { CartViewComponent } from './pages/carrito/cart-view';
-import { InicioComponent } from './pages/inicio/inicio';
 
 export const routes: Routes = [
   ...[{path:'reenviar-verificacion',modo:'reenviar'},{path:'verificar-correo',modo:'verificar'},{path:'confirmar-correo',modo:'confirmar'},{path:'restablecer-contrasena',modo:'restablecer'}].map(r=>({path:r.path,data:{acceso:true,modo:r.modo},loadComponent:()=>import('./pages/auth/recuperar-contrasena/recuperar-contrasena').then(m=>m.RecuperarContrasenaPage)})),
-  { path: 'inicio', component: InicioComponent },
+  { path: 'inicio', loadComponent: () => import('./pages/inicio/inicio').then(m => m.InicioComponent) },
   {
     path: 'nosotros',
     loadComponent: () => import('./pages/nosotros/nosotros').then((m) => m.NosotrosPage),

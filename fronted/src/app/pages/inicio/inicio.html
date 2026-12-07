@@ -1,33 +1,16 @@
-<section class="inicio-portada" aria-labelledby="titulo-inicio">
-  <div class="portada-fondo" aria-hidden="true"></div>
-  <div class="portada-contenido">
-    <span class="portada-insignia"><i class="bi bi-speedometer2"></i> {{parametros.contacto().nombre}}</span>
-    <p class="portada-pretitulo">REPUESTOS PARA CADA KILÓMETRO</p>
-    <h1 id="titulo-inicio">Tu próximo viaje empieza con <span>la pieza correcta.</span></h1>
-    <p class="portada-descripcion">Encuentra repuestos y accesorios de calidad para mantener tu vehículo siempre en marcha.</p>
-    <div class="portada-acciones">
-      <a class="boton-principal" routerLink="/catalogo">Explorar catálogo <i class="bi bi-arrow-right"></i></a>
-      <a class="boton-secundario" routerLink="/nosotros">Conoce {{parametros.contacto().nombre}}</a>
-    </div>
-    <div class="portada-confianza" [attr.aria-label]="'Beneficios de ' + parametros.contacto().nombre">
-      <span><i class="bi bi-patch-check-fill"></i> Calidad garantizada</span>
-      <span><i class="bi bi-tools"></i> Asesoría especializada</span>
-    </div>
-  </div>
-  <a class="indicador-deslizar" href="#categorias" aria-label="Deslizar para descubrir"><span></span></a>
-</section>
+<app-inicio-hero />
 
-<section class="categorias-seccion" id="categorias" aria-labelledby="titulo-categorias">
-  <div class="seccion-cabecera">
-    <div><p class="seccion-etiqueta">ENCUENTRA LO QUE BUSCAS</p><h2 id="titulo-categorias">Todo para tu vehículo</h2></div>
-    <a class="enlace-seccion" routerLink="/catalogo">Ver catálogo completo <i class="bi bi-arrow-up-right"></i></a>
-  </div>
-  @if(cargandoCategorias){<p class="categorias-estado" role="status">Cargando categorías…</p>}@else if(errorCategorias){<div class="categorias-estado" role="alert">No pudimos cargar las categorías. <button type="button" (click)="cargarCategorias()">Reintentar</button></div>}@else{
-  <div class="categorias-grid">
-    @for(categoria of categorias;track categoria.id){<a [class]="'categoria-tarjeta '+estilos[$index]" routerLink="/catalogo" [queryParams]="{categoria:categoria.id,orden:'nombre',cantidad:12,pagina:1}"><i [class]="'bi '+iconos[$index]" aria-hidden="true"></i><span>{{categoria.nombre}}</span><i class="bi bi-arrow-up-right flecha" aria-hidden="true"></i></a>}@empty{<p class="categorias-estado">Las categorías estarán disponibles próximamente.</p>}
-  </div>}</section>
+<div class="benefits"><div class="wrap benefits-grid">
+  <div><i class="bi bi-car-front" aria-hidden="true"></i><p><strong>Consulta compatibilidades</strong><span>Marca, modelo, año y motor</span></p></div>
+  <div><i class="bi bi-box-seam" aria-hidden="true"></i><p><strong>Stock y precios a la vista</strong><span>Información desde el catálogo</span></p></div>
+  <div><i class="bi bi-person-check" aria-hidden="true"></i><p><strong>Tu pedido, en tu cuenta</strong><span>Consulta su estado al comprar</span></p></div>
+  <div><i class="bi bi-chat-dots" aria-hidden="true"></i><p><strong>Atención cercana</strong><span>Resuelve tus dudas con la tienda</span></p></div>
+</div></div>
 
-<section class="nosotros-seccion" id="nosotros" aria-labelledby="titulo-nosotros">
-  <div class="nosotros-marca"><span class="marca-inicial">AQ</span><span>DESDE EL PRIMER<br>ARRANQUE</span></div>
-  <div class="nosotros-texto"><p class="seccion-etiqueta">SOMOS {{parametros.contacto().nombre}}</p><h2 id="titulo-nosotros">Tu vehículo merece piezas en las que puedas confiar.</h2><p>Te acompañamos a encontrar el repuesto adecuado con atención cercana y productos pensados para seguir avanzando.</p><a class="enlace-seccion" routerLink="/catalogo">Conoce nuestros productos <i class="bi bi-arrow-right"></i></a></div>
-</section>
+<app-inicio-categorias [categorias]="contenido.categorias" [cargando]="cargando" [error]="error" (reintentar)="cargar()" />
+
+@if(!error){<app-inicio-productos [productos]="contenido.productos" [cargando]="cargando" />}
+
+@if(contenido.marcas.length){<section class="wrap section brands" aria-labelledby="titulo-marcas"><div class="section-heading"><div><p class="eyebrow">ENCUENTRA TU MARCA</p><h2 id="titulo-marcas">Tu vehículo es el punto de partida<span>.</span></h2><p>Explora los repuestos asociados a la marca que conduces.</p></div><span class="section-note">MARCAS DE VEHÍCULOS</span></div><div class="brand-grid">@for(m of contenido.marcas;track m.id){<a class="brand-link" routerLink="/catalogo" [queryParams]="{marca:m.id,orden:'nombre',cantidad:12,pagina:1}" [attr.aria-label]="'Ver repuestos para '+m.nombre">@if(m.imagenUrl&&!imagenesFallidas.has(m.id)){<img [src]="imagen(m.imagenUrl)" alt="" width="88" height="45" loading="lazy" decoding="async" (error)="imagenesFallidas.add(m.id)">}@else{<i class="bi bi-car-front" aria-hidden="true"></i>}<span>{{m.nombre}}</span></a>}</div></section>}
+
+<app-inicio-ayuda />

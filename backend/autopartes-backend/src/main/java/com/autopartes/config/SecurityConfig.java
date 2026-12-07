@@ -53,7 +53,7 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**", "/v3/api-docs.yaml",
                                 "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/recuperar", "/api/auth/reenviar-verificacion", "/api/auth/verificar-correo", "/api/auth/confirmar-cambio-correo", "/api/auth/restablecer").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/parametros").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/parametros", "/api/inicio").permitAll()
                         .requestMatchers("/api/parametros/**", "/api/parametros").hasAnyRole(roles(Permiso.PARAMETRO_EDITAR))
                         .requestMatchers(HttpMethod.GET, "/api/storage/imagenes/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/storage/imagenes").hasAnyRole(roles(Permiso.IMAGEN_GESTIONAR))

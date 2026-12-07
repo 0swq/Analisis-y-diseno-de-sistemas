@@ -1,0 +1,17 @@
+<section class="hero" aria-labelledby="titulo-inicio">
+  <img class="hero-image" src="/images/inicio-taller.webp" width="1672" height="941" alt="" aria-hidden="true" fetchpriority="high">
+  <div class="hero-shade" aria-hidden="true"></div>
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow light"><span></span> REPUESTOS QUE TE MANTIENEN EN MARCHA</p>
+      <h1 id="titulo-inicio">La pieza correcta.<br><em>Tu camino continúa.</em></h1>
+      <p class="hero-description">Repuestos y accesorios para cuidar lo que te mueve. Explora el catálogo, revisa la compatibilidad y elige con información.</p>
+      <form class="home-search" (ngSubmit)="buscar()" role="search" aria-label="Buscar un repuesto">
+        <label for="home-query">¿Qué necesita tu vehículo?</label>
+        <div class="search-input"><i class="bi bi-search" aria-hidden="true"></i><input id="home-query" name="busqueda" type="search" maxlength="200" [(ngModel)]="busqueda" placeholder="Nombre del repuesto o código SKU"><button type="submit">Buscar <i class="bi bi-arrow-right" aria-hidden="true"></i></button></div>
+      </form>
+      <div class="hero-links"><a routerLink="/catalogo" [queryParams]="filtrosCatalogo">Explorar catálogo <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>@if(consultaUrl){<a [href]="consultaUrl" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp" aria-hidden="true"></i> Necesito asesoría</a>}</div>
+    </div>
+    <div class="hero-note"><span>EL CUIDADO ESTÁ EN LOS DETALLES</span><strong>Para cada día.<br>Para cada kilómetro.</strong></div>
+  </div>
+</section>
