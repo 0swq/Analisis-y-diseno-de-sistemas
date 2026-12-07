@@ -10,6 +10,7 @@ describe('ManageProducts', () => {
   let http: HttpTestingController;
   let panel: HTMLElement;
   const url = `${environment.apiUrl}/productos`;
+  const paginaUrl = `${url}/pagina`;
   const producto = { id: 'p1', sku: 'FR-001', nombre: 'Pastillas de freno', precio: 45, activo: true };
   const categoria = { id: 'c1', nombre: 'Frenos', activo: true };
   const proveedor = { id: 'pr1', razonSocial: 'Proveedor demo', activo: true };
@@ -31,12 +32,20 @@ describe('ManageProducts', () => {
 
   afterEach(() => http.verify());
 
+  function flushPagina(data: unknown[], total = data.length, paginas = 1, q = ''): void {
+    const solicitud = http.expectOne(peticion => peticion.method === 'GET' && peticion.url === paginaUrl);
+    expect(solicitud.request.params.get('pagina')).toBe('0');
+    expect(solicitud.request.params.get('tamano')).toBe('10');
+    expect(solicitud.request.params.get('q')).toBe(q);
+    solicitud.flush({ success: true, data: { contenido: data, total, paginas } });
+  }
+
   it('lista productos activos e inactivos de la API y permite buscar por SKU o descripción', async () => {
     expect(panel.querySelector('[role="status"]')?.textContent).toContain('Cargando productos');
-    http.expectOne({ method: 'GET', url }).flush({ success: true, data: [
+    flushPagina([
       { id: '1', nombre: 'Pastillas de freno', sku: 'FR-001', precio: 45, activo: true },
       { id: '2', nombre: 'Filtro de aceite', sku: 'FL-002', descripcion: 'Filtración de impurezas', precio: 30, activo: false },
-    ] });
+    ], 2, 1);
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -51,6 +60,7 @@ describe('ManageProducts', () => {
     buscar.value = ' fr-001 ';
     buscar.dispatchEvent(new Event('input'));
     await fixture.whenStable();
+    flushPagina([{ id: '1', nombre: 'Pastillas de freno', sku: 'FR-001', precio: 45, activo: true }], 1, 1, ' fr-001 ');
     fixture.detectChanges();
     expect(filas()).toHaveLength(1);
     expect(filas()[0].textContent).toContain('Pastillas de freno');
@@ -58,26 +68,27 @@ describe('ManageProducts', () => {
     buscar.value = 'filtracion';
     buscar.dispatchEvent(new Event('input'));
     await fixture.whenStable();
+    flushPagina([{ id: '2', nombre: 'Filtro de aceite', sku: 'FL-002', descripcion: 'Filtración de impurezas', precio: 30, activo: false }], 1, 1, 'filtracion');
     fixture.detectChanges();
     expect(filas()).toHaveLength(1);
     expect(filas()[0].textContent).toContain('Filtro de aceite');
   });
 
   it('distingue un error de una lista vacía y vuelve a consultar al reintentar', () => {
-    http.expectOne(url).flush({ message: 'Servicio no disponible' }, { status: 503, statusText: 'Unavailable' });
+    http.expectOne(peticion => peticion.url === paginaUrl).flush({ message: 'Servicio no disponible' }, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
     const alerta = panel.querySelector('[role="alert"]')!;
     expect(alerta.textContent).toContain('Servicio no disponible');
 
     alerta.querySelector('button')!.click();
-    http.expectOne({ method: 'GET', url }).flush({ success: true, data: [] });
+    flushPagina([]);
     fixture.detectChanges();
     expect(panel.querySelector('[role="alert"]')).toBeNull();
     expect(panel.textContent).toContain('Aún no hay productos');
   });
 
   it('crea un producto con su categoría y stock inicial y lo agrega al listado', () => {
-    http.expectOne(url).flush({ success: true, data: [] });
+    flushPagina([]);
     fixture.detectChanges();
     panel.querySelector<HTMLButtonElement>('.heading-actions .primary')!.click();
     cargarOpciones();
@@ -99,12 +110,14 @@ describe('ManageProducts', () => {
     });
     solicitud.flush({ success: true, data: producto }, { status: 201, statusText: 'Created' });
     fixture.detectChanges();
+    flushPagina([producto]);
+    fixture.detectChanges();
     expect(panel.querySelector('dialog[open]')).toBeNull();
     expect(panel.querySelector('tbody tr')?.textContent).toContain(producto.nombre);
   });
 
   it('precarga los datos de la API y guarda los cambios sin enviar el stock de nuevo', () => {
-    http.expectOne(url).flush({ success: true, data: [producto] });
+    flushPagina([producto]);
     fixture.detectChanges();
     panel.querySelector<HTMLButtonElement>('button[title="Editar"]')!.click();
     cargarOpciones();
@@ -131,11 +144,13 @@ describe('ManageProducts', () => {
     expect(solicitud.request.body).not.toHaveProperty('stockInicial');
     solicitud.flush({ success: true, data: { ...producto, ...solicitud.request.body } });
     fixture.detectChanges();
+    flushPagina([{ ...producto, nombre: 'Pastillas de freno delanteras' }]);
+    fixture.detectChanges();
     expect(panel.querySelector('tbody tr')?.textContent).toContain('Pastillas de freno delanteras');
   });
 
   it('confirma la eliminación y refleja la baja lógica en el listado', () => {
-    http.expectOne(url).flush({ success: true, data: [producto] });
+    flushPagina([producto]);
     fixture.detectChanges();
     const eliminar = panel.querySelector<HTMLButtonElement>('button[title="Eliminar"]')!;
     eliminar.click();

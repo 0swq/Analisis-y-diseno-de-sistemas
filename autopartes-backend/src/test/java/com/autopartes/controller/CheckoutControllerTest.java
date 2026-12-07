@@ -21,12 +21,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(CheckoutController.class)
 @Import({SecurityConfig.class,JwtAuthFilter.class})
 class CheckoutControllerTest {
+ @Test @WithMockUser(roles="ADMIN") void filtroImpideCheckoutAlAdmin() throws Exception {
+  mvc.perform(post("/api/checkout/ordenes").contentType("application/json").content("{}")).andExpect(status().isForbidden());
+  verify(ordenes,never()).crearOrdenDesdeCarrito(any(),any());
+ }
+ @Test @WithMockUser(roles="EMPLEADO") void filtroImpideCheckoutAlEmpleado() throws Exception {
+  mvc.perform(post("/api/checkout/ordenes").contentType("application/json").content("{}")).andExpect(status().isForbidden());
+  verify(ordenes,never()).crearOrdenDesdeCarrito(any(),any());
+ }
  @Autowired MockMvc mvc;
  @MockBean UsuarioService usuarios; @MockBean OrdenService ordenes; @MockBean PagoService pagos; @MockBean ItemOrdenService items; @MockBean OrdenRepository repository;
  @MockBean UserDetailsService users; @MockBean JwtService jwt;
  Usuario usuario; Orden orden; Pago pago;
  @BeforeEach void datos(){
-  usuario=new Usuario();usuario.setId(UUID.randomUUID());usuario.setActivo(true);usuario.setCorreo("ana@example.com");
+  usuario=new Usuario();usuario.setId(UUID.randomUUID());usuario.setActivo(true);usuario.setCorreo("ana@example.com");usuario.setRol(Rol.CLIENTE);
   orden=new Orden();orden.setId(UUID.randomUUID());orden.setUsuario(usuario);orden.setNumeroOrden("ORD-DEMO");orden.setEstado(EstadoOrden.PENDIENTE);orden.setTotal(new BigDecimal("118.00"));
   pago=new Pago();pago.setId(UUID.randomUUID());pago.setOrden(orden);pago.setEstado(EstadoPago.PENDIENTE);pago.setMetodoPago("SIMULADO");pago.setMonto(orden.getTotal());pago.setMoneda("PEN");
   when(usuarios.buscarPorCorreo(anyString())).thenReturn(Optional.of(usuario));when(ordenes.buscarPorId(orden.getId())).thenReturn(Optional.of(orden));when(repository.bloquearPorId(orden.getId())).thenReturn(Optional.of(orden));when(pagos.buscarPorOrden(orden.getId())).thenReturn(Optional.of(pago));when(items.buscarPorOrden(orden.getId())).thenReturn(List.of());
@@ -43,4 +51,11 @@ class CheckoutControllerTest {
  {"direccionEntrega":"Chimbote, calle de prueba 123","telefonoContacto":"940061944","notas":"Prueba","metodoPago":"MERCADO_PAGO","usuarioId":"ajeno"}
  """)).andExpect(status().isOk()).andExpect(jsonPath("$.data.orden.numeroOrden").value("ORD-DEMO"));verify(ordenes).crearOrdenDesdeCarrito(eq(usuario.getId()),argThat(r->"SIMULADO".equals(r.getMetodoPago())));}
  @Test @WithMockUser(username="ana@example.com",roles="CLIENTE") void resultadoInvalidoEsErrorDeCliente() throws Exception {mvc.perform(post("/api/checkout/ordenes/"+orden.getId()+"/simular").contentType("application/json").content("{\"resultado\":\"FALSO\"}")).andExpect(status().isBadRequest());}
+ @Test @WithMockUser(username="ana@example.com",roles="CLIENTE") void unaCuentaDeGestionNoPuedeCrearPedido() throws Exception {
+  usuario.setRol(Rol.ADMIN);
+  mvc.perform(post("/api/checkout/ordenes").contentType("application/json").content("""
+  {"direccionEntrega":"Chimbote, calle de prueba 123","telefonoContacto":"940061944","notas":"Prueba"}
+  """)).andExpect(status().isForbidden());
+  verify(ordenes,never()).crearOrdenDesdeCarrito(any(),any());
+ }
 }

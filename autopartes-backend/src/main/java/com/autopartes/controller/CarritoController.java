@@ -53,6 +53,10 @@ public class CarritoController {
         if (usuarioOpt.isEmpty() || !usuarioOpt.get().getId().equals(usuarioId)) {
             return ResponseEntity.status(403).body(ApiResponse.error("No autorizado"));
         }
+        if (usuarioOpt.get().getRol() == null || !usuarioOpt.get().getRol().puedeComprar()) {
+            return ResponseEntity.status(403).body(ApiResponse.error(
+                    "Las cuentas de gestión no pueden comprar. Usa una cuenta de cliente."));
+        }
 
         Carrito carrito = carritoService.obtenerOCrearCarrito(usuarioId);
         return ResponseEntity.ok(ApiResponse.ok(mapToResponse(carrito)));
@@ -74,6 +78,10 @@ public class CarritoController {
         var usuarioOpt = usuarioService.buscarPorCorreo(userDetails.getUsername());
         if (usuarioOpt.isEmpty() || !usuarioOpt.get().getId().equals(usuarioId)) {
             return ResponseEntity.status(403).body(ApiResponse.error("No autorizado"));
+        }
+        if (usuarioOpt.get().getRol() == null || !usuarioOpt.get().getRol().puedeComprar()) {
+            return ResponseEntity.status(403).body(ApiResponse.error(
+                    "Las cuentas de gestión no pueden comprar. Usa una cuenta de cliente."));
         }
 
         var carritoOpt = carritoService.buscarPorUsuario(usuarioId);

@@ -16,6 +16,8 @@ public class UsuarioSecurityDetails implements UserDetails {
         this.usuario = usuario;
     }
 
+    public java.time.LocalDateTime credencialesActualizadas(){return usuario.getCredencialesActualizadas();}
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().name()));

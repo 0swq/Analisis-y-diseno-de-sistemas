@@ -45,6 +45,14 @@ public class Usuario {
     @Column(nullable = false)
     private Boolean activo = true;
 
+    @Column(columnDefinition="boolean default true")
+    private Boolean correoVerificado = true;
+
+    @Column(name = "correo_pendiente", length = 254)
+    private String correoPendiente;
+
+    private LocalDateTime credencialesActualizadas;
+
     @CreationTimestamp
     @Column(name = "fecha_creacion", updatable = false)
     private LocalDateTime fechaCreacion;

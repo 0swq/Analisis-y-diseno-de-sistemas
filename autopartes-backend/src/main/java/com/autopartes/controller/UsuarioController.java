@@ -68,8 +68,8 @@ public class UsuarioController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Recurso no encontrado")
     })
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<UsuarioResponse>> actualizar(@PathVariable UUID id, @Valid @RequestBody UsuarioRequest request) {
-        Usuario usuario = usuarioService.actualizar(id, request);
+    public ResponseEntity<ApiResponse<UsuarioResponse>> actualizar(@PathVariable UUID id, @Valid @RequestBody UsuarioRequest request, java.security.Principal principal) {
+        Usuario usuario = usuarioService.actualizar(id, request, principal.getName());
         return ResponseEntity.ok(ApiResponse.ok("Usuario actualizado", mapToResponse(usuario)));
     }
 
@@ -134,7 +134,7 @@ public class UsuarioController {
         r.setId(u.getId());
         r.setCorreo(u.getCorreo());
         r.setNombre(u.getNombre());
-        r.setApelflido(u.getApellido());
+        r.setApellido(u.getApellido());
         r.setTelefono(u.getTelefono());
         r.setDireccion(u.getDireccion());
         r.setFotoPerfilUrl(u.getFotoPerfilUrl());

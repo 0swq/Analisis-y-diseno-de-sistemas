@@ -23,8 +23,9 @@ public class PerfilController {
     private final ItemOrdenService items;
     private final SupabaseStorageService storage;
     private final JwtService jwt;
-    public PerfilController(UsuarioService usuarios, OrdenService ordenes, ItemOrdenService items, SupabaseStorageService storage, JwtService jwt) {
-        this.usuarios=usuarios; this.ordenes=ordenes; this.items=items; this.storage=storage; this.jwt=jwt;
+    private final AccesoCorreoService accesoCorreo;
+    public PerfilController(UsuarioService usuarios, OrdenService ordenes, ItemOrdenService items, SupabaseStorageService storage, JwtService jwt, AccesoCorreoService accesoCorreo) {
+        this.usuarios=usuarios; this.ordenes=ordenes; this.items=items; this.storage=storage; this.jwt=jwt; this.accesoCorreo=accesoCorreo;
     }
     private Usuario actual(Principal principal) {
         if (principal == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
@@ -50,12 +51,19 @@ public class PerfilController {
         return ApiResponse.ok("Contraseña actualizada", null);
     }
     @PatchMapping("/correo")
-    public ApiResponse<com.autopartes.dto.auth.JwtAuthResponse> cambiarCorreo(Principal principal, @Valid @RequestBody com.autopartes.dto.auth.CambioCorreoRequest request) {
-        Usuario u = usuarios.cambiarCorreoPropio(actual(principal).getId(), request);
-        var sesion = com.autopartes.dto.auth.JwtAuthResponse.builder().token(jwt.generateToken(u.getCorreo()))
-            .id(u.getId()).correo(u.getCorreo()).nombre(u.getNombre()).apellido(u.getApellido())
-            .fotoPerfilUrl(u.getFotoPerfilUrl()).rol(u.getRol()).build();
-        return ApiResponse.ok("Correo actualizado", sesion);
+    @Transactional
+    public ApiResponse<Void> cambiarCorreo(Principal principal, @Valid @RequestBody com.autopartes.dto.auth.CambioCorreoRequest request) {
+        Usuario u = usuarios.solicitarCambioCorreo(actual(principal).getId(), request);
+        accesoCorreo.solicitarCambioCorreo(u);
+        return ApiResponse.ok("Te enviamos un enlace de confirmación a " + u.getCorreoPendiente() + ". El cambio se aplicará cuando confirmes el correo.", null);
+    }
+    @PostMapping("/correo/reenviar")
+    public ApiResponse<Void> reenviarCambioCorreo(Principal principal) {
+        Usuario u = actual(principal);
+        if (u.getCorreoPendiente() == null || u.getCorreoPendiente().isBlank())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No hay un cambio de correo pendiente");
+        accesoCorreo.solicitarCambioCorreo(u);
+        return ApiResponse.ok("Si el enlace no llegó, revisa tu carpeta de spam. Puedes reenviarlo en un minuto.", null);
     }
     @GetMapping("/pedidos/{id}/items")
     @Transactional(readOnly=true)
@@ -74,6 +82,7 @@ public class PerfilController {
     private UsuarioResponse respuesta(Usuario u) {
         return UsuarioResponse.builder().id(u.getId()).correo(u.getCorreo()).nombre(u.getNombre()).apellido(u.getApellido())
             .telefono(u.getTelefono()).direccion(u.getDireccion()).fotoPerfilUrl(u.getFotoPerfilUrl()).rol(u.getRol())
-            .activo(u.getActivo()).fechaCreacion(u.getFechaCreacion()).fechaActualizacion(u.getFechaActualizacion()).build();
+            .activo(u.getActivo()).correoVerificado(u.getCorreoVerificado()).correoPendiente(u.getCorreoPendiente())
+            .fechaCreacion(u.getFechaCreacion()).fechaActualizacion(u.getFechaActualizacion()).build();
     }
 }

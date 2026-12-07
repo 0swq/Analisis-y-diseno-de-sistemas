@@ -81,7 +81,8 @@ public class UsuarioService {
         return repository.buscarActivos();
     }
 
-    public Usuario actualizar(UUID id, UsuarioRequest request) {
+    @org.springframework.transaction.annotation.Transactional
+    public Usuario actualizar(UUID id, UsuarioRequest request, String correoAdministrador) {
         Usuario usuario = repository.buscarPorId(id)
                 .orElseThrow(() -> new com.autopartes.exception.ResourceNotFoundException("Usuario no encontrado"));
 
@@ -89,6 +90,9 @@ public class UsuarioService {
             throw new com.autopartes.exception.BusinessException("El correo ya se encuentra registrado");
         }
 
+        if (request.getRol() != null && request.getRol() != usuario.getRol()) {
+            cambiarRol(id, request.getRol(), correoAdministrador);
+        }
         usuario.setCorreo(request.getCorreo().trim().toLowerCase());
         usuario.setNombre(request.getNombre().trim());
         usuario.setApellido(request.getApellido().trim());
@@ -134,8 +138,8 @@ public class UsuarioService {
     }
 
     @org.springframework.transaction.annotation.Transactional
-    public Usuario cambiarCorreoPropio(UUID id, com.autopartes.dto.auth.CambioCorreoRequest request) {
-        Usuario usuario = repository.buscarPorId(id)
+    public Usuario solicitarCambioCorreo(UUID id, com.autopartes.dto.auth.CambioCorreoRequest request) {
+        Usuario usuario = repository.bloquearPorId(id)
             .orElseThrow(() -> new com.autopartes.exception.ResourceNotFoundException("Usuario no encontrado"));
         if (!passwordEncoder.matches(request.contrasenaActual(), usuario.getContrasena()))
             throw new com.autopartes.exception.BusinessException("La contraseña actual es incorrecta");
@@ -146,7 +150,24 @@ public class UsuarioService {
             throw new com.autopartes.exception.BusinessException("El nuevo correo debe ser diferente del actual");
         if (repository.existePorCorreo(correo))
             throw new com.autopartes.exception.BusinessException("El correo ya se encuentra registrado");
+        usuario.setCorreoPendiente(correo);
+        usuario.setFechaActualizacion(java.time.LocalDateTime.now());
+        return repository.guardar(usuario);
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public Usuario aplicarCambioCorreo(UUID id) {
+        Usuario usuario = repository.bloquearPorId(id)
+            .orElseThrow(() -> new com.autopartes.exception.ResourceNotFoundException("Usuario no encontrado"));
+        String correo = usuario.getCorreoPendiente();
+        if (correo == null || correo.isBlank())
+            throw new com.autopartes.exception.BusinessException("No hay un cambio de correo pendiente");
+        if (repository.existePorCorreo(correo))
+            throw new com.autopartes.exception.BusinessException("El correo ya se encuentra registrado");
         usuario.setCorreo(correo);
+        usuario.setCorreoPendiente(null);
+        usuario.setCorreoVerificado(true);
+        usuario.setCredencialesActualizadas(java.time.LocalDateTime.now());
         usuario.setFechaActualizacion(java.time.LocalDateTime.now());
         try { return repository.saveAndFlush(usuario); }
         catch (org.springframework.dao.DataIntegrityViolationException ex) {
@@ -166,6 +187,7 @@ public class UsuarioService {
         if (passwordEncoder.matches(request.contrasenaNueva(), usuario.getContrasena()))
             throw new com.autopartes.exception.BusinessException("La nueva contraseña debe ser diferente de la actual");
         usuario.setContrasena(passwordEncoder.encode(request.contrasenaNueva()));
+        usuario.setCredencialesActualizadas(java.time.LocalDateTime.now());
         usuario.setFechaActualizacion(java.time.LocalDateTime.now());
         repository.guardar(usuario);
     }
@@ -179,6 +201,7 @@ public class UsuarioService {
         }
 
         usuario.setContrasena(passwordEncoder.encode(contrasenaNueva));
+        usuario.setCredencialesActualizadas(java.time.LocalDateTime.now());
         usuario.setFechaActualizacion(java.time.LocalDateTime.now());
         repository.guardar(usuario);
     }

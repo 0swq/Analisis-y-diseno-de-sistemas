@@ -8,6 +8,7 @@ import { NavbarComponent } from './navbar';
 import { CarritoService } from '../../../_services/carrito.service';
 import { StorageService } from '../../../_services/storage.service';
 import { AuthService } from '../../../_services/auth.service';
+import { environment } from '../../../../environments/environment';
 
 describe('Estado del header', () => {
   let cart: any; let storage: any; let page: NavbarComponent;
@@ -23,7 +24,7 @@ describe('Estado del header', () => {
   });
   it('carga el total del carrito y la foto de la sesión al iniciar', () => {
     expect(cart.obtenerCarrito).toHaveBeenCalledWith('u1'); expect(page.cantidadCarrito()).toBe(3);
-    expect(page.fotoPerfil()).toBe('/api/storage/avatar.jpg');
+    expect(page.fotoPerfil()).toBe(environment.apiUrl.replace(/\/api\/?$/, '') + '/api/storage/avatar.jpg');
   });
   it('refresca el contador tras modificar el carrito', () => {
     cart.obtenerCarrito.mockReturnValueOnce(of({ totalItems: 5 })); cambiosCarrito.next();
@@ -34,8 +35,8 @@ describe('Estado del header', () => {
     expect(page.cantidadCarrito()).toBe(0); expect(page.fotoPerfil()).toBeNull(); expect(cart.obtenerCarrito).not.toHaveBeenCalled();
   });
   it('reintenta la imagen si cambia la foto de perfil', () => {
-    page.fotoFallida.set(true); storage.obtenerUsuario.mockReturnValue({ fotoPerfilUrl: '/nuevo.jpg' }); cambiosSesion.next();
-    expect(page.fotoPerfil()).toBe('/nuevo.jpg'); expect(page.fotoFallida()).toBe(false);
+    page.fotoFallida.set(true); storage.obtenerUsuario.mockReturnValue({ fotoPerfilUrl: 'https://cdn.example.com/nuevo.jpg' }); cambiosSesion.next();
+    expect(page.fotoPerfil()).toBe('https://cdn.example.com/nuevo.jpg'); expect(page.fotoFallida()).toBe(false);
   });
   it('permite el panel a administradores y empleados pero no a clientes', () => {
     storage.obtenerRol.mockReturnValue('ADMIN'); expect(page.puedeGestionar).toBe(true);

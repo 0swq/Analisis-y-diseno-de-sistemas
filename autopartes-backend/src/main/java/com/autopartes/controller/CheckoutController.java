@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.Principal;
 import java.util.*;
 import com.autopartes.exception.*;
+import org.springframework.security.access.AccessDeniedException;
 @RestController
 @RequestMapping("/api/checkout")
 public class CheckoutController {
@@ -22,7 +23,11 @@ public class CheckoutController {
  public record Simulacion(@NotNull Resultado resultado) {}
  public enum Resultado { APROBADO, RECHAZADO }
  public record Resumen(OrdenResponse orden, PagoResponse pago, List<ItemOrdenResponse> items) {}
- private UUID usuario(Principal principal) { return usuarios.buscarPorCorreo(principal.getName()).filter(u -> Boolean.TRUE.equals(u.getActivo())).orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado")).getId(); }
+ private UUID usuario(Principal principal) {
+  Usuario u = usuarios.buscarPorCorreo(principal.getName()).filter(x -> Boolean.TRUE.equals(x.getActivo())).orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+  if (u.getRol() == null || !u.getRol().puedeComprar()) throw new AccessDeniedException("Las cuentas de gestión no pueden comprar. Usa una cuenta de cliente.");
+  return u.getId();
+ }
  private Orden propia(UUID id, UUID usuario) { return ordenes.buscarPorId(id).filter(o -> usuario.equals(o.getUsuarioId())).orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado")); }
  @PostMapping("/ordenes") @Transactional
  public ApiResponse<Resumen> crear(Principal principal, @Valid @RequestBody Datos datos) {

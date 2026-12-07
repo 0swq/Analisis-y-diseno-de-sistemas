@@ -1,7 +1,7 @@
 import { ConfirmarSalidaService } from '../../../_services/confirmar-salida.service';
 import { ParametrosService } from '../../../_services/parametros.service';
 import { PerfilService } from '../../../_services/perfil.service';
-import { ROLES_GESTION } from '../../../models/rol';
+import { ROLES, ROLES_GESTION } from '../../../models/rol';
 import { PerfilModalService } from '../../../_services/perfil-modal.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, filter, map, merge, of, startWith, switchMap } from 'rxjs';
@@ -13,6 +13,7 @@ import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../_services/auth.service';
 import { StorageService } from '../../../_services/storage.service';
 import { ProductSearchComponent } from '../product-search/product-search';
+import { resolverUrlMedia } from '../../../_helpers/url-media';
 
 @Component({
   selector: 'app-navbar',
@@ -42,10 +43,12 @@ export class NavbarComponent {
         takeUntilDestroyed()).subscribe();
     merge(this.storage.cambios$, this.carrito.cambios$, this.router.events.pipe(filter(e => e instanceof NavigationEnd)))
       .pipe(startWith(null), switchMap(() => {
-        const foto = this.storage.obtenerUsuario()?.fotoPerfilUrl || null;
+        const foto = resolverUrlMedia(this.storage.obtenerUsuario()?.fotoPerfilUrl);
         if (foto !== this.fotoPerfil()) { this.fotoPerfil.set(foto); this.fotoFallida.set(false); }
         const id = this.storage.obtenerUsuarioId();
         if (!this.storage.obtenerToken() || !id) { this.fotoPerfil.set(null); return of(null); }
+        // Las cuentas de gestión no tienen carrito: no se consulta la API de tienda.
+        if (!this.puedeComprar) return of(null);
         return this.carrito.obtenerCarrito(id).pipe(catchError(() => of(null)));
       }), takeUntilDestroyed()).subscribe(cart => this.cantidadCarrito.set(cart?.totalItems ?? 0));
   }
@@ -57,6 +60,8 @@ export class NavbarComponent {
   }
 
   get puedeGestionar(): boolean { const rol = this.storage.obtenerRol(); return this.haySesion && rol !== null && ROLES_GESTION.includes(rol); }
+
+  get puedeComprar(): boolean { return this.storage.obtenerRol() === ROLES.CLIENTE; }
 
   alternarMenu(): void {
     this.menuAbierto = !this.menuAbierto;

@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './_helpers/auth.guard';
+import { roleGuard } from './_helpers/role.guard';
+import { ROLES } from './models/rol';
 import { LoginComponent } from './pages/auth/iniciar-sesion/login';
 import { RegisterComponent } from './pages/auth/registro/register';
 import { ProductListComponent } from './pages/catalogo/listado-productos/product-list';
@@ -7,6 +9,7 @@ import { CartViewComponent } from './pages/carrito/cart-view';
 import { InicioComponent } from './pages/inicio/inicio';
 
 export const routes: Routes = [
+  ...[{path:'reenviar-verificacion',modo:'reenviar'},{path:'verificar-correo',modo:'verificar'},{path:'confirmar-correo',modo:'confirmar'},{path:'restablecer-contrasena',modo:'restablecer'}].map(r=>({path:r.path,data:{acceso:true,modo:r.modo},loadComponent:()=>import('./pages/auth/recuperar-contrasena/recuperar-contrasena').then(m=>m.RecuperarContrasenaPage)})),
   { path: 'inicio', component: InicioComponent },
   {
     path: 'nosotros',
@@ -30,7 +33,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/catalogo/producto/product-detail').then((m) => m.ProductDetail),
   },
-  { path: 'carrito', component: CartViewComponent, canActivate: [authGuard] },
+  { path: 'carrito', component: CartViewComponent, canActivate: [authGuard, roleGuard], data: { roles: [ROLES.CLIENTE] } },
   {
     path: 'administracion',
     data: { administracion: true },

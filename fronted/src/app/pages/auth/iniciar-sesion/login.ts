@@ -6,6 +6,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../_services/auth.service';
+import { esGestion } from '../../../models/rol';
 import { toast } from 'ngx-sonner';
 
 @Component({
@@ -53,7 +54,10 @@ export class LoginComponent {
         if (res.success && res.data) {
           toast.success(res.message || 'Sesión iniciada correctamente');
           const regreso = this.route.snapshot.queryParamMap.get('returnUrl');
-          void this.router.navigateByUrl(regreso?.startsWith('/') && !regreso.startsWith('//') ? regreso : '/');
+          const destino = regreso?.startsWith('/') && !regreso.startsWith('//')
+            ? regreso
+            : (esGestion(res.data.rol) ? '/administracion' : '/');
+          void this.router.navigateByUrl(destino);
         } else {
           this.errorMensaje = res.message || 'No se pudo iniciar sesión.';
         }

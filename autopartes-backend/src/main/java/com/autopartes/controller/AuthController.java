@@ -6,6 +6,7 @@ import com.autopartes.dto.auth.LoginRequest;
 import com.autopartes.dto.auth.UsuarioRequest;
 import com.autopartes.dto.auth.UsuarioResponse;
 import com.autopartes.model.Usuario;
+import com.autopartes.service.AccesoCorreoService;
 import com.autopartes.service.JwtService;
 import com.autopartes.service.UsuarioService;
 import com.autopartes.service.UsuarioSecurityDetails;
@@ -25,14 +26,17 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 @Tag(name = "Autenticacion", description = "Registro e inicio de sesion")
 public class AuthController {
+    private final AccesoCorreoService accesoCorreo;
     private final UsuarioService usuarioService;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
 
-    public AuthController(UsuarioService usuarioService, JwtService jwtService, AuthenticationManager authenticationManager) {
+    public AuthController(UsuarioService usuarioService, JwtService jwtService,
+                          AuthenticationManager authenticationManager, AccesoCorreoService accesoCorreo) {
         this.usuarioService = usuarioService;
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
+        this.accesoCorreo = accesoCorreo;
     }
 
     @Operation(summary = "Iniciar sesion", description = "Valida las credenciales y devuelve el token JWT para las peticiones protegidas")
@@ -50,6 +54,7 @@ public class AuthController {
             UsuarioSecurityDetails userDetails = (UsuarioSecurityDetails) authentication.getPrincipal();
             Usuario usuario = usuarioService.buscarPorCorreo(request.getCorreo())
                     .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
+            if(!Boolean.TRUE.equals(usuario.getCorreoVerificado())) return ResponseEntity.status(403).body(ApiResponse.error("Verifica tu correo antes de iniciar sesión. Puedes reenviar el enlace desde la pantalla de acceso."));
             String token = jwtService.generateToken(usuario.getCorreo());
             JwtAuthResponse response = JwtAuthResponse.builder()
                     .token(token)
@@ -73,9 +78,11 @@ public class AuthController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos invalidos o correo ya registrado")
     })
     @PostMapping("/register")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<ApiResponse<UsuarioResponse>> register(@Valid @RequestBody UsuarioRequest request) {
         request.setRol(registroAdminActivo() ? com.autopartes.model.Rol.ADMIN : com.autopartes.model.Rol.CLIENTE);
         Usuario usuario = usuarioService.registrar(request);
+        accesoCorreo.registro(usuario);
 
         UsuarioResponse response = new UsuarioResponse();
         response.setId(usuario.getId());

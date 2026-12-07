@@ -11,6 +11,10 @@ import java.util.UUID;
 
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
+ @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+ @org.springframework.data.jpa.repository.Query("select u from Usuario u where u.id=:id")
+ Optional<Usuario> bloquearPorId(@org.springframework.data.repository.query.Param("id") UUID id);
+
 
     Optional<Usuario> findByCorreoIgnoreCase(String correo);
 

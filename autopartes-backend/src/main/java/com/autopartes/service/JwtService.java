@@ -24,6 +24,7 @@ public class JwtService {
     public String generateToken(String email) {
         return Jwts.builder()
                 .subject(email)
+                .claim("iatMs", System.currentTimeMillis())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expirationMs))
                 .signWith(getSignKey())
@@ -62,6 +63,14 @@ public class JwtService {
 
     public boolean validateToken(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        if(userDetails instanceof UsuarioSecurityDetails u && u.credencialesActualizadas()!=null){
+            var claims=extractAllClaims(token);
+            var emitido=claims.getIssuedAt();
+            Long milisegundos=claims.get("iatMs", Long.class);
+            var limite=u.credencialesActualizadas().atZone(java.time.ZoneId.systemDefault()).toInstant();
+            var instante=milisegundos!=null?java.time.Instant.ofEpochMilli(milisegundos):emitido==null?null:emitido.toInstant();
+            if(instante==null || instante.isBefore(limite.truncatedTo(java.time.temporal.ChronoUnit.MILLIS)))return false;
+        }
+        return userDetails.isEnabled() && username.equals(userDetails.getUsername()) && !isTokenExpired(token);
     }
 }

@@ -26,7 +26,7 @@
 
         <ng-template #accionesConSesion>
           <a *ngIf="puedeGestionar" class="admin-button" routerLink="/administracion" (click)="cerrarMenu()"><i class="bi bi-grid-1x2" aria-hidden="true"></i> Panel admin</a>
-          <a class="icon-action" routerLink="/carrito" [attr.aria-label]="'Carrito de compras: ' + cantidadCarrito() + ' productos'" title="Carrito">
+          <a *ngIf="puedeComprar" class="icon-action" routerLink="/carrito" [attr.aria-label]="'Carrito de compras: ' + cantidadCarrito() + ' productos'" title="Carrito">
             <i class="bi bi-cart3"></i><span class="cart-count" aria-live="polite">{{ cantidadCarrito() }}</span>
           </a>
           <button type="button" class="icon-action profile-trigger" (click)="cerrarMenu(); perfilModal.abrir()" aria-label="Abrir mi cuenta" aria-haspopup="dialog" title="Mi perfil">

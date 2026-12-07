@@ -91,7 +91,7 @@ public class ItemCarritoService {
             throw new com.autopartes.exception.BusinessException("El item no pertenece a este carrito");
         }
 
-        if (nuevaCantidad < 1) {
+        if (nuevaCantidad == null || nuevaCantidad < 1) {
             throw new com.autopartes.exception.BusinessException("La cantidad debe ser al menos 1");
         }
 

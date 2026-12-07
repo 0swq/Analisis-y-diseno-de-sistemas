@@ -3,10 +3,17 @@ package com.autopartes.controller;
 import com.autopartes.dto.ApiResponse;
 import com.autopartes.dto.itemcarrito.ItemCarritoRequest;
 import com.autopartes.dto.itemcarrito.ItemCarritoResponse;
+import com.autopartes.exception.ResourceNotFoundException;
+import com.autopartes.model.Carrito;
 import com.autopartes.model.ItemCarrito;
+import com.autopartes.service.CarritoService;
 import com.autopartes.service.ItemCarritoService;
+import com.autopartes.service.UsuarioSecurityDetails;
+import com.autopartes.service.UsuarioService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -22,9 +29,31 @@ import java.util.UUID;
 public class ItemCarritoController {
 
     private final ItemCarritoService service;
+    private final CarritoService carritoService;
+    private final UsuarioService usuarioService;
 
-    public ItemCarritoController(ItemCarritoService service) {
+    public ItemCarritoController(ItemCarritoService service, CarritoService carritoService,
+                                 UsuarioService usuarioService) {
         this.service = service;
+        this.carritoService = carritoService;
+        this.usuarioService = usuarioService;
+    }
+
+    /**
+     * Solo el dueño del carrito puede operar sobre sus items. El rol CLIENTE ya lo exige
+     * SecurityConfig; esta comprobación evita que un cliente acceda al carrito de otro.
+     */
+    private void validarPropietario(UUID carritoId, UsuarioSecurityDetails userDetails) {
+        if (userDetails == null) {
+            throw new AccessDeniedException("No autenticado");
+        }
+        var usuario = usuarioService.buscarPorCorreo(userDetails.getUsername())
+                .orElseThrow(() -> new AccessDeniedException("No autorizado"));
+        Carrito carrito = carritoService.buscarPorId(carritoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Carrito no encontrado"));
+        if (carrito.getUsuario() == null || !usuario.getId().equals(carrito.getUsuario().getId())) {
+            throw new AccessDeniedException("No autorizado");
+        }
     }
 
     @Operation(summary = "Listar items del carrito", description = "Devuelve los items de un carrito")
@@ -33,7 +62,10 @@ public class ItemCarritoController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Recurso no encontrado")
     })
     @GetMapping
-    public ResponseEntity<ApiResponse<List<ItemCarritoResponse>>> listar(@PathVariable UUID carritoId) {
+    public ResponseEntity<ApiResponse<List<ItemCarritoResponse>>> listar(
+            @PathVariable UUID carritoId,
+            @AuthenticationPrincipal UsuarioSecurityDetails userDetails) {
+        validarPropietario(carritoId, userDetails);
         List<ItemCarritoResponse> response = service.obtenerItems(carritoId).stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -48,7 +80,9 @@ public class ItemCarritoController {
     })
     @PostMapping
     public ResponseEntity<ApiResponse<ItemCarritoResponse>> agregar(@PathVariable UUID carritoId,
-                                                                     @Valid @RequestBody ItemCarritoRequest request) {
+                                                                     @Valid @RequestBody ItemCarritoRequest request,
+                                                                     @AuthenticationPrincipal UsuarioSecurityDetails userDetails) {
+        validarPropietario(carritoId, userDetails);
         ItemCarrito item = service.agregarItem(carritoId, request);
         return ResponseEntity.status(201).body(ApiResponse.ok("Item agregado", mapToResponse(item)));
     }
@@ -62,7 +96,9 @@ public class ItemCarritoController {
     @PutMapping("/{itemId}")
     public ResponseEntity<ApiResponse<ItemCarritoResponse>> actualizar(@PathVariable UUID carritoId,
                                                                         @PathVariable UUID itemId,
-                                                                        @RequestBody ActualizarCantidadRequest request) {
+                                                                        @RequestBody ActualizarCantidadRequest request,
+                                                                        @AuthenticationPrincipal UsuarioSecurityDetails userDetails) {
+        validarPropietario(carritoId, userDetails);
         ItemCarrito item = service.actualizarCantidad(carritoId, itemId, request.getCantidad());
         return ResponseEntity.ok(ApiResponse.ok("Cantidad actualizada", mapToResponse(item)));
     }
@@ -73,7 +109,9 @@ public class ItemCarritoController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Recurso no encontrado")
     })
     @DeleteMapping("/{itemId}")
-    public ResponseEntity<ApiResponse<Void>> eliminar(@PathVariable UUID carritoId, @PathVariable UUID itemId) {
+    public ResponseEntity<ApiResponse<Void>> eliminar(@PathVariable UUID carritoId, @PathVariable UUID itemId,
+                                                      @AuthenticationPrincipal UsuarioSecurityDetails userDetails) {
+        validarPropietario(carritoId, userDetails);
         service.eliminarItem(carritoId, itemId);
         return ResponseEntity.noContent().build();
     }

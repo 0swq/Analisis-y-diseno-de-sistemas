@@ -7,18 +7,27 @@ import { Component } from '@angular/core';
 import { Location } from '@angular/common';
 import { provideRouter, Router, NavigationEnd } from '@angular/router';
 import { firstValueFrom, filter, Subject } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PerfilLayout } from './perfil-layout';
 import { PerfilModalService } from '../../_services/perfil-modal.service';
 import { StorageService } from '../../_services/storage.service';
 @Component({ template: '', standalone: true }) class Fondo {}
 describe('Historial del modal de perfil', () => {
+  let dialogOriginal: Record<string, PropertyDescriptor | undefined>;
+  afterEach(() => {
+    for (const nombre of ['showModal', 'close']) {
+      const descriptor = dialogOriginal[nombre];
+      if (descriptor) Object.defineProperty(HTMLDialogElement.prototype, nombre, descriptor);
+      else Reflect.deleteProperty(HTMLDialogElement.prototype, nombre);
+    }
+  });
   let storage: any; let cambios: Subject<void>; let router: Router; let modal: PerfilModalService;
   beforeEach(async () => {
     cambios = new Subject();
-    storage = { obtenerToken: vi.fn(() => 'token'), obtenerNombre: () => 'Ana', cambios$: cambios };
-    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function() { this.setAttribute('open', ''); } });
-    Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function() { this.removeAttribute('open'); } });
+    storage = { obtenerToken: vi.fn(() => 'token'), obtenerNombre: () => 'Ana', obtenerRol: () => 'CLIENTE', cambios$: cambios };
+    dialogOriginal = Object.fromEntries(['showModal', 'close'].map(nombre => [nombre, Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, nombre)]));
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, writable: true, value: function() { this.setAttribute('open', ''); } });
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, writable: true, value: function() { this.removeAttribute('open'); } });
     TestBed.configureTestingModule({ imports: [PerfilLayout], providers: [provideHttpClient(),{ provide: PerfilService, useValue: { obtener: () => of({ nombre: 'Ana', apellido: 'Perez', correo: 'ana@example.com' }), pedidos: () => of([]) } }, provideLocationMocks(), provideRouter([{ path: 'catalogo', component: Fondo }, { path: 'iniciar-sesion', component: Fondo }]), { provide: StorageService, useValue: storage }] });
     router = TestBed.inject(Router); router.setUpLocationChangeListener(); modal = TestBed.inject(PerfilModalService);
     await router.navigateByUrl('/catalogo?marca=toyota#productos');

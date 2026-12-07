@@ -21,6 +21,7 @@ export class VehiclePicker implements OnDestroy {
   @Input() valor = '';
   @Output() valorChange = new EventEmitter<string>();
   @ViewChild('modal', { static: true }) modal!: ElementRef<HTMLDialogElement>;
+  @ViewChild('opciones') opcionesScroll?: ElementRef<HTMLElement>;
   abierto = false;
   busqueda = '';
   termino = '';
@@ -40,6 +41,7 @@ export class VehiclePicker implements OnDestroy {
     const body = this.modal.nativeElement.ownerDocument.body;
     this.overflowAnterior = body.style.overflow; body.style.overflow = 'hidden';
     this.modal.nativeElement.showModal();
+    this.scrollArriba();
   }
   cerrar(): void { this.modal.nativeElement.close(); this.cerrado(); }
   cerrado(): void {
@@ -48,10 +50,11 @@ export class VehiclePicker implements OnDestroy {
   }
   buscar(): void {
     clearTimeout(this.espera);
-    this.espera = setTimeout(() => this.termino = this.busqueda, 350);
+    this.espera = setTimeout(() => { this.termino = this.busqueda; this.scrollArriba(); }, 350);
   }
-  limpiarBusqueda(): void { clearTimeout(this.espera); this.busqueda = ''; this.termino = ''; }
-  confirmarBusqueda(event: Event): void { event.preventDefault(); clearTimeout(this.espera); this.termino = this.busqueda; }
+  limpiarBusqueda(): void { clearTimeout(this.espera); this.busqueda = ''; this.termino = ''; this.scrollArriba(); }
+  confirmarBusqueda(event: Event): void { event.preventDefault(); clearTimeout(this.espera); this.termino = this.busqueda; this.scrollArriba(); }
+  private scrollArriba(): void { if (this.opcionesScroll) this.opcionesScroll.nativeElement.scrollTop = 0; }
   elegir(id: string): void { this.valor=id; this.valorChange.emit(id); this.cerrar(); }
   fondo(event: MouseEvent): void { if (event.target === this.modal.nativeElement) this.cerrar(); }
   ngOnDestroy(): void { clearTimeout(this.espera); if (this.abierto) this.cerrado(); }

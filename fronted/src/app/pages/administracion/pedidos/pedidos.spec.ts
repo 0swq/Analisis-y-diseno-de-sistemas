@@ -34,10 +34,10 @@ describe('PedidosAdminPage', () => {
 
   afterEach(() => http.verify());
 
-  it('carga los pedidos, filtra por estado y enlaza el alta con el carrito', async () => {
+  it('carga los pedidos y filtra por estado sin ofrecer compra desde gestión', async () => {
     listar([pedido, { ...pedido, id: 'p2', numeroOrden: 'ORD-002', estado: 'ENTREGADO', fechaCreacion: '2026-11-15T10:00:00' }]);
     expect(panel.querySelector('tbody tr')?.textContent).toContain('ORD-002');
-    expect(panel.querySelector('.heading-actions a')?.getAttribute('href')).toBe('/carrito');
+    expect(panel.querySelector('.heading-actions a[href="/carrito"]')).toBeNull();
     expect(panel.querySelector('.stats article:nth-child(2) strong')?.textContent).toBe('1');
 
     elegir(panel.querySelector('.toolbar select')!, 'PENDIENTE');

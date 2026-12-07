@@ -7,5 +7,5 @@ import org.springframework.security.authentication.AuthenticationManager;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 class RegistroRolTest {
- @Test void elRegistroPublicoNoPermitePedirRolAdministrador(){var service=mock(UsuarioService.class);when(service.registrar(any())).thenReturn(new Usuario());var controller=new AuthController(service,mock(JwtService.class),mock(AuthenticationManager.class));var request=new UsuarioRequest();request.setRol(Rol.ADMIN);controller.register(request);verify(service).registrar(argThat(r->r.getRol()==Rol.CLIENTE));}
+ @Test void elRegistroPublicoNoPermitePedirRolAdministrador(){var service=mock(UsuarioService.class);when(service.registrar(any())).thenReturn(new Usuario());var controller=new AuthController(service,mock(JwtService.class),mock(AuthenticationManager.class),mock(AccesoCorreoService.class));var request=new UsuarioRequest();request.setRol(Rol.ADMIN);controller.register(request);verify(service).registrar(argThat(r->r.getRol()==Rol.CLIENTE));}
 }

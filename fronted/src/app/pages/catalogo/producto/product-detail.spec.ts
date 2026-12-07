@@ -18,12 +18,12 @@ describe('Detalle de producto', () => {
   let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let service: { obtener: ReturnType<typeof vi.fn> };
   let cart: { obtenerCarrito: ReturnType<typeof vi.fn>; agregarItem: ReturnType<typeof vi.fn> };
-  let storage: { obtenerUsuarioId: ReturnType<typeof vi.fn>; obtenerToken: ReturnType<typeof vi.fn> };
+  let storage: { obtenerUsuarioId: ReturnType<typeof vi.fn>; obtenerToken: ReturnType<typeof vi.fn>; obtenerRol: ReturnType<typeof vi.fn> };
   beforeEach(() => {
     params = new BehaviorSubject(convertToParamMap({ id: 'p1' }));
     service = { obtener: vi.fn(() => of(structuredClone(detalle))) };
     cart = { obtenerCarrito: vi.fn(() => of({ id: 'cart1' })), agregarItem: vi.fn(() => of({ success: true })) };
-    storage = { obtenerUsuarioId: vi.fn(() => 'u1'), obtenerToken: vi.fn(() => 'token') };
+    storage = { obtenerUsuarioId: vi.fn(() => 'u1'), obtenerToken: vi.fn(() => 'token'), obtenerRol: vi.fn(() => 'CLIENTE') };
     TestBed.configureTestingModule({ imports: [ProductDetail], providers: [provideRouter([]),
       { provide: ActivatedRoute, useValue: { paramMap: params } },
       { provide: ProductoDetalleService, useValue: service },

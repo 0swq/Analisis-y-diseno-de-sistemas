@@ -1,6 +1,9 @@
 package com.autopartes.config;
 
 import com.autopartes.filter.JwtAuthFilter;
+import com.autopartes.model.Permiso;
+import com.autopartes.model.PermisosRol;
+import com.autopartes.model.Rol;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -49,17 +52,17 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/v3/api-docs/**", "/v3/api-docs.yaml",
                                 "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/recuperar", "/api/auth/reenviar-verificacion", "/api/auth/verificar-correo", "/api/auth/confirmar-cambio-correo", "/api/auth/restablecer").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/parametros").permitAll()
-                        .requestMatchers("/api/parametros/**", "/api/parametros").hasRole("ADMIN")
+                        .requestMatchers("/api/parametros/**", "/api/parametros").hasAnyRole(roles(Permiso.PARAMETRO_EDITAR))
                         .requestMatchers(HttpMethod.GET, "/api/storage/imagenes/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/storage/imagenes").hasAnyRole("ADMIN", "EMPLEADO")
-                        .requestMatchers(HttpMethod.PUT, "/api/storage/imagenes/**").hasAnyRole("ADMIN", "EMPLEADO")
-                        .requestMatchers(HttpMethod.DELETE, "/api/storage/imagenes/**").hasAnyRole("ADMIN", "EMPLEADO")
+                        .requestMatchers(HttpMethod.POST, "/api/storage/imagenes").hasAnyRole(roles(Permiso.IMAGEN_GESTIONAR))
+                        .requestMatchers(HttpMethod.PUT, "/api/storage/imagenes/**").hasAnyRole(roles(Permiso.IMAGEN_GESTIONAR))
+                        .requestMatchers(HttpMethod.DELETE, "/api/storage/imagenes/**").hasAnyRole(roles(Permiso.IMAGEN_GESTIONAR))
 
-                        .requestMatchers("/api/stocks/producto/*/movimientos").hasAnyRole("ADMIN", "EMPLEADO")
+                        .requestMatchers("/api/stocks/producto/*/movimientos").hasAnyRole(roles(Permiso.STOCK_GESTIONAR))
                         .requestMatchers(HttpMethod.GET, "/api/stocks/bajo-stock")
-                            .hasAnyRole("ADMIN", "EMPLEADO")
+                            .hasAnyRole(roles(Permiso.STOCK_GESTIONAR))
 
                         .requestMatchers(HttpMethod.GET,
                                 "/api/productos/**",
@@ -73,41 +76,46 @@ public class SecurityConfig {
                                 "/api/stocks",
                                 "/api/stocks/*").permitAll()
 
+                        .requestMatchers("/api/stocks/**").hasAnyRole(roles(Permiso.STOCK_GESTIONAR))
                         .requestMatchers(HttpMethod.POST,
                                 "/api/productos/**", "/api/categorias/**", "/api/proveedores/**",
                                 "/api/marcas-vehiculos/**", "/api/modelos-vehiculos/**",
                                 "/api/compatibilidades-vehiculos/**",
                                 "/api/producto-categorias/**",
-                                "/api/stocks/**").hasAnyRole("ADMIN", "EMPLEADO")
+                                "/api/stocks/**").hasAnyRole(roles(Permiso.PRODUCTO_GESTIONAR))
                         .requestMatchers(HttpMethod.PUT,
                                 "/api/productos/**", "/api/categorias/**", "/api/proveedores/**",
                                 "/api/marcas-vehiculos/**", "/api/modelos-vehiculos/**",
                                 "/api/compatibilidades-vehiculos/**",
-                                "/api/stocks/**").hasAnyRole("ADMIN", "EMPLEADO")
+                                "/api/stocks/**").hasAnyRole(roles(Permiso.PRODUCTO_GESTIONAR))
                         .requestMatchers(HttpMethod.PATCH,
                                 "/api/productos/**", "/api/categorias/**", "/api/proveedores/**",
                                 "/api/marcas-vehiculos/**", "/api/modelos-vehiculos/**",
-                                "/api/compatibilidades-vehiculos/**").hasAnyRole("ADMIN", "EMPLEADO")
+                                "/api/compatibilidades-vehiculos/**").hasAnyRole(roles(Permiso.PRODUCTO_GESTIONAR))
                         .requestMatchers(HttpMethod.DELETE,
                                 "/api/productos/**", "/api/categorias/**", "/api/proveedores/**",
                                 "/api/marcas-vehiculos/**", "/api/modelos-vehiculos/**",
                                 "/api/compatibilidades-vehiculos/**",
-                                "/api/producto-categorias/**").hasAnyRole("ADMIN", "EMPLEADO")
+                                "/api/producto-categorias/**").hasAnyRole(roles(Permiso.PRODUCTO_GESTIONAR))
 
-                        .requestMatchers(HttpMethod.PATCH, "/api/usuarios/*/password").authenticated()
-                        .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
-                        .requestMatchers("/api/dashboard", "/api/dashboard/**").hasAnyRole("ADMIN", "EMPLEADO")
-                        .requestMatchers("/api/pagos/**").hasAnyRole("ADMIN", "EMPLEADO")
+                        .requestMatchers(HttpMethod.PATCH, "/api/usuarios/*/password").hasAnyRole(roles(Permiso.USUARIO_GESTIONAR))
+                        .requestMatchers("/api/usuarios/**").hasAnyRole(roles(Permiso.USUARIO_GESTIONAR))
+                        .requestMatchers("/api/dashboard", "/api/dashboard/**").hasAnyRole(roles(Permiso.REPORTE_VER))
+                        .requestMatchers("/api/pagos/**").hasAnyRole(roles(Permiso.PAGO_GESTIONAR))
 
                         .requestMatchers(HttpMethod.GET,
                                 "/api/ordenes", "/api/ordenes/*",
                                 "/api/ordenes/numero/*", "/api/ordenes/estado/*")
-                            .hasAnyRole("ADMIN", "EMPLEADO")
+                            .hasAnyRole(roles(Permiso.PEDIDO_GESTIONAR))
                         .requestMatchers(HttpMethod.PATCH, "/api/ordenes/*/estado")
-                            .hasAnyRole("ADMIN", "EMPLEADO")
+                            .hasAnyRole(roles(Permiso.PEDIDO_GESTIONAR))
 
-                        .requestMatchers("/api/carritos/**").authenticated()
-                        .requestMatchers("/api/ordenes/usuario/**").authenticated()
+                        // TIENDA: solo el rol CLIENTE puede comprar. Las cuentas de
+                        // gestión (ADMIN/EMPLEADO) quedan fuera del carrito, checkout
+                        // y pedidos propios.
+                        .requestMatchers("/api/carritos/**").hasAnyRole(roles(Permiso.CARRITO_GESTIONAR))
+                        .requestMatchers("/api/checkout/**").hasAnyRole(roles(Permiso.PEDIDO_CREAR))
+                        .requestMatchers("/api/ordenes/usuario/**", "/api/perfil/pedidos/**").hasAnyRole(roles(Permiso.PEDIDO_PROPIO_VER))
 
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session
@@ -136,6 +144,10 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
+    }
+
+    private static String[] roles(Permiso permiso) {
+        return java.util.Arrays.stream(Rol.values()).filter(rol -> PermisosRol.puede(rol, permiso)).map(Enum::name).toArray(String[]::new);
     }
 
     @Bean

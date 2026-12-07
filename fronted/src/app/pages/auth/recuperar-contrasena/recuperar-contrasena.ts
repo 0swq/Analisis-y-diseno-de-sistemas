@@ -1,6 +1,14 @@
-import { ParametrosService } from '../../../_services/parametros.service';
 import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-
-@Component({selector:'app-recuperar-contrasena',standalone:true,imports:[RouterLink],templateUrl:'./recuperar-contrasena.html',styleUrl:'./recuperar-contrasena.css'})
-export class RecuperarContrasenaPage { private parametros=inject(ParametrosService); get contacto(){return this.parametros.contacto();} get ayuda(){return this.parametros.whatsapp('Hola, olvidé mi contraseña y necesito ayuda para recuperar el acceso a mi cuenta.');} }
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { finalize } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { StorageService } from '../../../_services/storage.service';
+@Component({selector:'app-recuperar-contrasena',standalone:true,imports:[FormsModule,RouterLink],templateUrl:'./recuperar-contrasena.html',styleUrl:'./recuperar-contrasena.css'})
+export class RecuperarContrasenaPage {
+ private route=inject(ActivatedRoute);private http=inject(HttpClient);private storage=inject(StorageService);
+ modo=this.route.snapshot.data['modo']||'recuperar';token=this.route.snapshot.queryParamMap.get('token')||'';correo=this.route.snapshot.queryParamMap.get('correo')||'';contrasena='';repetir='';cargando=false;mensaje=this.route.snapshot.queryParamMap.has('registrado')?'Cuenta creada. Ya enviamos un enlace de verificación a tu correo.':'';error='';completado=false;
+ get titulo(){return ({recuperar:'Recupera tu contraseña.',reenviar:'Verifica tu correo.',verificar:'Confirma tu correo.',confirmar:'Confirma tu nuevo correo.',restablecer:'Elige una nueva contraseña.'} as Record<string,string>)[this.modo];}
+ enviar(){if(this.cargando||this.completado)return;this.error='';this.mensaje='';let ruta='',body:object={};if(this.modo==='recuperar'||this.modo==='reenviar'){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.correo.trim())){this.error='Ingresa un correo válido.';return;}ruta=this.modo==='recuperar'?'recuperar':'reenviar-verificacion';body={correo:this.correo.trim()};}else{if(!this.token){this.error='El enlace está incompleto. Solicita uno nuevo.';return;}if(this.modo==='restablecer'){if(this.contrasena.trim().length<8||new TextEncoder().encode(this.contrasena).length>72){this.error='Usa al menos 8 caracteres y máximo 72 bytes.';return;}if(this.contrasena!==this.repetir){this.error='Las contraseñas no coinciden.';return;}ruta='restablecer';body={token:this.token,contrasena:this.contrasena};}else if(this.modo==='confirmar'){ruta='confirmar-cambio-correo';body={token:this.token};}else{ruta='verificar-correo';body={token:this.token};}}this.cargando=true;this.http.post<{success:boolean;message:string}>(`${environment.apiUrl}/auth/${ruta}`,body).pipe(finalize(()=>this.cargando=false)).subscribe({next:r=>{if(!r.success){this.error=r.message;return;}this.mensaje=r.message;this.completado=true;this.contrasena='';this.repetir='';if(this.modo==='confirmar'||this.modo==='restablecer')this.storage.limpiarSesion();},error:e=>this.error=e.error?.message||'No pudimos completar la solicitud. Inténtalo nuevamente.'});}
+}

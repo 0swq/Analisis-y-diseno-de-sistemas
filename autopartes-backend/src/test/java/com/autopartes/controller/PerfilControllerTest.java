@@ -21,6 +21,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(PerfilController.class)
 @Import({SecurityConfig.class, JwtAuthFilter.class})
 class PerfilControllerTest {
+ @Test @WithMockUser(roles="ADMIN") void adminNoPuedeConsultarPedidosPropios() throws Exception {
+  mvc.perform(get("/api/perfil/pedidos/"+UUID.randomUUID()+"/items")).andExpect(status().isForbidden());
+  verifyNoInteractions(usuarios,ordenes,items);
+ }
+ @Test @WithMockUser(roles="EMPLEADO") void empleadoNoPuedeConsultarPedidosPropios() throws Exception {
+  mvc.perform(get("/api/perfil/pedidos/"+UUID.randomUUID()+"/items")).andExpect(status().isForbidden());
+  verifyNoInteractions(usuarios,ordenes,items);
+ }
  @Autowired MockMvc mvc;
  @MockBean UsuarioService usuarios;
  @MockBean OrdenService ordenes;
@@ -28,6 +36,7 @@ class PerfilControllerTest {
  @MockBean SupabaseStorageService storage;
  @MockBean UserDetailsService users;
  @MockBean JwtService jwt;
+ @MockBean AccesoCorreoService accesoCorreo;
  private Usuario usuario() { var u=new Usuario(); u.setId(UUID.randomUUID()); u.setCorreo("ana@example.com"); u.setNombre("Ana"); u.setApellido("Perez"); u.setActivo(true); u.setRol(Rol.CLIENTE); return u; }
  @Test void anonimoNoPuedeConsultar() throws Exception { mvc.perform(get("/api/perfil")).andExpect(status().isUnauthorized()); verifyNoInteractions(usuarios); }
  @Test @WithMockUser(username="ana@example.com",roles="CLIENTE") void clienteObtieneSoloSuPerfil() throws Exception {
@@ -74,18 +83,19 @@ class PerfilControllerTest {
    """)).andExpect(status().isBadRequest());
   verify(usuarios,never()).cambiarPasswordPropio(any(),any());
  }
- @Test @WithMockUser(username="ana@example.com",roles="CLIENTE") void correoDevuelveSesionNueva() throws Exception {
+ @Test @WithMockUser(username="ana@example.com",roles="CLIENTE") void correoSolicitaConfirmacionPorCorreo() throws Exception {
   var u=usuario(); when(usuarios.buscarPorCorreo(anyString())).thenReturn(Optional.of(u));
-  u.setCorreo("nuevo@example.com"); when(usuarios.cambiarCorreoPropio(eq(u.getId()),any())).thenReturn(u); when(jwt.generateToken("nuevo@example.com")).thenReturn("token-renovado");
+  u.setCorreoPendiente("nuevo@example.com"); when(usuarios.solicitarCambioCorreo(eq(u.getId()),any())).thenReturn(u);
   mvc.perform(patch("/api/perfil/correo").contentType("application/json").content("""
    {"correoNuevo":"nuevo@example.com","confirmacionCorreo":"nuevo@example.com","contrasenaActual":"Anterior123"}
-   """)).andExpect(status().isOk()).andExpect(jsonPath("$.data.correo").value("nuevo@example.com"))
-   .andExpect(jsonPath("$.data.token").value("token-renovado")).andExpect(jsonPath("$.data.tokenType").value("Bearer"));
+   """)).andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
+   .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("nuevo@example.com")));
+  verify(accesoCorreo).solicitarCambioCorreo(u);
  }
  @Test @WithMockUser(username="ana@example.com",roles="CLIENTE") void rechazaCorreoInvalido() throws Exception {
   mvc.perform(patch("/api/perfil/correo").contentType("application/json").content("""
    {"correoNuevo":"no-es-correo","confirmacionCorreo":"no-es-correo","contrasenaActual":"Anterior123"}
    """)).andExpect(status().isBadRequest());
-  verify(usuarios,never()).cambiarCorreoPropio(any(),any());
+  verify(usuarios,never()).solicitarCambioCorreo(any(),any());
  }
 }

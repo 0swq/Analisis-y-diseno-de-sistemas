@@ -76,9 +76,16 @@ describe('Protección de rutas', () => {
     expect(TestBed.runInInjectionContext(() => roleGuard(usersRoute, state)) === true).toBe(allowed);
   });
 
-  it.each(['ADMIN', 'EMPLEADO', 'CLIENTE'])('carrito: permite cualquier sesión %s', userRole => {
+  it.each([
+    ['ADMIN', false], ['EMPLEADO', false], ['CLIENTE', true],
+  ])('tienda: %s respeta el ámbito exclusivo CLIENTE', (userRole, allowed) => {
     token = 'test-token';
     role = userRole;
-    expect(TestBed.runInInjectionContext(() => authGuard(route, state))).toBe(true);
+    const tiendaRoute = { data: { roles: ['CLIENTE'] } } as unknown as ActivatedRouteSnapshot;
+    const result = TestBed.runInInjectionContext(() => roleGuard(tiendaRoute, state));
+    expect(result === true).toBe(allowed);
+    if (!allowed) {
+      expect(TestBed.inject(Router).serializeUrl(result as never)).toBe('/administracion');
+    }
   });
 });

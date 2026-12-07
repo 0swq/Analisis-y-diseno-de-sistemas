@@ -3,7 +3,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { toast } from 'ngx-sonner';
 import { finalize, Subscription } from 'rxjs';
 import { OrdenService } from '../../../_services/orden';
@@ -24,7 +23,7 @@ const NOMBRES_ESTADO: Record<EstadoOrden, string> = {
 @Component({
   selector: 'app-pedidos-page',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink],
+  imports: [CurrencyPipe, DatePipe, FormsModule],
   templateUrl: './pedidos.html',
   styleUrl: './pedidos.css',
 })

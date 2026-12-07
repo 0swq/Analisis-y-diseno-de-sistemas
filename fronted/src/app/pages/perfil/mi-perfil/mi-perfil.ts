@@ -6,6 +6,7 @@ import { finalize } from 'rxjs';
 import { toast } from 'ngx-sonner';
 import { PerfilService } from '../../../_services/perfil.service';
 import { UsuarioResponse } from '../../../models/auth.interface';
+import { resolverUrlMedia } from '../../../_helpers/url-media';
 @Component({ selector: 'app-mi-perfil-page', standalone: true, imports: [CommonModule, ReactiveFormsModule], templateUrl: './mi-perfil.html', styleUrl: './mi-perfil.css' })
 export class MiPerfilPage implements OnInit {
   private service = inject(PerfilService); private destroyRef = inject(DestroyRef); private fb = inject(FormBuilder);
@@ -18,6 +19,7 @@ export class MiPerfilPage implements OnInit {
     fotoPerfilUrl: ['', [Validators.maxLength(2048), Validators.pattern(/^(https?:\/\/[^\s]+|\/api\/storage\/imagenes\/[^\s]+)?$/)]],
   });
   ngOnInit(): void { this.cargar(); }
+  urlFoto(): string | null { return resolverUrlMedia(this.usuario?.fotoPerfilUrl); }
   private mostrar(u: UsuarioResponse): void { this.usuario = u; this.fotoFallida = false; this.form.reset({ nombre: u.nombre, apellido: u.apellido, telefono: u.telefono || '', direccion: u.direccion || '', fotoPerfilUrl: u.fotoPerfilUrl || '' }); }
   cargar(): void { this.cargando = true; this.error = ''; this.service.obtener().pipe(finalize(() => this.cargando = false), takeUntilDestroyed(this.destroyRef)).subscribe({ next: u => this.mostrar(u), error: () => this.error = 'No pudimos cargar tu perfil. Inténtalo nuevamente.' }); }
   guardar(): void {

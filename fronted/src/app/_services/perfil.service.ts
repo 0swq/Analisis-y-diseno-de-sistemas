@@ -32,8 +32,23 @@ export class PerfilService {
       if (!res.success) throw new Error(res.message || 'No se pudo cambiar la contraseña.');
     }));
   }
-  cambiarCorreo(datos: { correoNuevo: string; confirmacionCorreo: string; contrasenaActual: string }): Observable<AuthResponse['data']> {
-    return this.http.patch<ApiResponse<AuthResponse['data']>>(`${this.base}/correo`, datos).pipe(map(res => this.datos(res)), tap(sesion => this.storage.guardarSesion(sesion)));
+  cambiarCorreo(datos: { correoNuevo: string; confirmacionCorreo: string; contrasenaActual: string }): Observable<string> {
+    return this.http.patch<ApiResponse<void>>(`${this.base}/correo`, datos).pipe(map(res => {
+      if (!res.success) throw new Error(res.message || 'No se pudo solicitar el cambio de correo.');
+      return res.message;
+    }));
+  }
+  reenviarCambioCorreo(): Observable<string> {
+    return this.http.post<ApiResponse<void>>(`${this.base}/correo/reenviar`, {}).pipe(map(res => {
+      if (!res.success) throw new Error(res.message || 'No se pudo reenviar el enlace.');
+      return res.message;
+    }));
+  }
+  reenviarVerificacion(correo: string): Observable<string> {
+    return this.http.post<ApiResponse<void>>(`${environment.apiUrl}/auth/reenviar-verificacion`, { correo }).pipe(map(res => {
+      if (!res.success) throw new Error(res.message || 'No se pudo reenviar el enlace.');
+      return res.message;
+    }));
   }
   pedidos(): Observable<Orden[]> { return this.http.get<ApiResponse<Orden[]>>(`${environment.apiUrl}/ordenes/usuario/${encodeURIComponent(this.storage.obtenerUsuarioId() || '')}`).pipe(map(r => this.datos(r))); }
   items(id: string): Observable<PedidoItem[]> { return this.http.get<ApiResponse<PedidoItem[]>>(`${this.base}/pedidos/${encodeURIComponent(id)}/items`).pipe(map(r => this.datos(r))); }

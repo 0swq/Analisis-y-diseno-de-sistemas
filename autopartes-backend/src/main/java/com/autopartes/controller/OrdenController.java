@@ -124,6 +124,10 @@ public class OrdenController {
         if (usuarioOpt.isEmpty() || !usuarioOpt.get().getId().equals(usuarioId)) {
             return ResponseEntity.status(403).body(ApiResponse.error("No autorizado"));
         }
+        if (usuarioOpt.get().getRol() == null || !usuarioOpt.get().getRol().puedeComprar()) {
+            return ResponseEntity.status(403).body(ApiResponse.error(
+                    "Las cuentas de gestión no pueden comprar. Usa una cuenta de cliente."));
+        }
 
         Orden orden = service.crearOrdenDesdeCarrito(usuarioId, request);
         return ResponseEntity.status(201).body(ApiResponse.ok("Orden creada", mapToResponse(orden)));

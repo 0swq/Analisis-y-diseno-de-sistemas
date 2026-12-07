@@ -8,6 +8,7 @@ import { toast } from 'ngx-sonner';
 import { ProductoDetalleData, ProductoDetalleService } from '../../../_services/producto-detalle.service';
 import { CarritoService } from '../../../_services/carrito.service';
 import { StorageService } from '../../../_services/storage.service';
+import { ROLES } from '../../../models/rol';
 import { CompatibilidadVehiculo } from '../../../models/compatibilidad-vehiculo.interface';
 import { ProductCard } from '../../../_shared/componentes/product-card/product-card';
 import { CompatibilityCard } from '../../../_shared/componentes/compatibility-card/compatibility-card';
@@ -64,6 +65,7 @@ export class ProductDetail {
   get categorias() { return this.detalle?.categorias.map(c => c.nombre).join(' · ') || 'Repuestos y accesorios'; }
   get cantidadValida() { return Number.isInteger(this.cantidad) && this.cantidad >= 1 && this.cantidad <= (this.stock ?? 0); }
   get haySesion() { return !!this.storage.obtenerUsuarioId() && !!this.storage.obtenerToken(); }
+  get puedeComprar() { return this.storage.obtenerRol() === ROLES.CLIENTE; }
   normalizarCantidad() { this.cantidad = Math.max(1, Math.min(Math.floor(Number(this.cantidad) || 1), Math.max(1, this.stock ?? 1))); }
   modelo(c: CompatibilidadVehiculo) { return this.detalle?.modelos.find(m => m.id === c.modeloVehiculoId); }
   marca(c: CompatibilidadVehiculo) { return this.detalle?.marcas.find(m => m.id === this.modelo(c)?.marcaId)?.nombre || 'Sin especificar'; }
@@ -75,6 +77,7 @@ export class ProductDetail {
   iniciarSesion() { void this.router.navigate(['/iniciar-sesion'], { queryParams: { returnUrl: this.router.url } }); }
   agregar(): void {
     if (!this.disponible || this.agregando || !this.cantidadValida || !this.producto) return;
+    if (!this.puedeComprar) { toast.error('Las cuentas de gestión no pueden comprar. Usa una cuenta de cliente.'); return; }
     const usuario = this.storage.obtenerUsuarioId();
     if (!usuario || !this.haySesion) { this.iniciarSesion(); return; }
     const producto = this.producto;

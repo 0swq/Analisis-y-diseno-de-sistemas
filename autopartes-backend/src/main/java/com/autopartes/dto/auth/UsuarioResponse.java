@@ -24,6 +24,8 @@ public class UsuarioResponse {
     private String fotoPerfilUrl;
     private Rol rol;
     private Boolean activo;
+    private Boolean correoVerificado;
+    private String correoPendiente;
     private LocalDateTime fechaCreacion;
     private LocalDateTime fechaActualizacion;
 }

@@ -10,6 +10,8 @@ export interface UsuarioResponse {
   fotoPerfilUrl?: string | null;
   rol: Rol;
   activo: boolean;
+  correoVerificado?: boolean;
+  correoPendiente?: string | null;
   fechaCreacion: string;
   fechaActualizacion: string;
 }
