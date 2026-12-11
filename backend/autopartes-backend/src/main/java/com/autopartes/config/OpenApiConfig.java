@@ -19,7 +19,7 @@ public class OpenApiConfig {
     public OpenAPI configuracionOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("desarollo web integrado")
+                        .title("Analisis y diseño de sistemas")
                         .version("1")
                         .description("pruebas")
                         .contact(new Contact().name(""))
